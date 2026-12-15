@@ -1,0 +1,2690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121628">
+<title>Jumpover</title>
+<style>
+:root {
+  --bg: #121628; --panel: #1c2238; --panel2: #252c47; --line: #343d60;
+  --text: #eef1fa; --muted: #9aa3c0; --accent: #ff8a2b; --accent2: #2ee6c9; --danger: #ff4d4d; --gold: #f5c542; --legend: #ff3b3b;
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  overscroll-behavior: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#play, #play * { touch-action: none; } /* the game handles every touch on the play screen itself */
+#bootfail { position: fixed; inset: 0; z-index: 200; background: #0d1020; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+#bootfail b { font-size: 20px; color: var(--accent); } #bootfail span { color: var(--muted); max-width: 520px; }
+#fps { position: fixed; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 90; font: 600 11px ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+#app { position: fixed; inset: 0; background: var(--bg); overflow: hidden; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--st) var(--sr) 0 var(--sl); }
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+
+/* ---------- buttons ---------- */
+.btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 13px 18px; font-weight: 700; font-size: 16px; width: 100%; position: relative; transition: transform .08s; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: linear-gradient(180deg, #ff9d45, #f0701c); border-color: #ffb36b; color: #1b1006; box-shadow: 0 5px 0 #a3470c, 0 10px 24px rgba(255,138,43,.35); }
+.btn.big { font-size: 20px; padding: 16px; letter-spacing: .5px; }
+.btn.ghost { background: transparent; }
+.btn.teal { background: linear-gradient(180deg, #3cf0d4, #17b8a0); color: #04211c; border-color: #6ff5e0; }
+.btn.small { padding: 9px 12px; font-size: 14px; width: auto; border-radius: 10px; }
+.btn:disabled { opacity: .45; }
+.icon-btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; width: 44px; height: 44px; font-size: 18px; }
+.icon-btn.corner { position: absolute; top: calc(12px + var(--st)); right: calc(12px + var(--sr)); }
+.dot { display: inline-block; width: 9px; height: 9px; background: var(--danger); border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+
+/* ---------- home ---------- */
+#home { justify-content: center; }
+.home-bg { position: absolute; inset: 0; background:
+  radial-gradient(ellipse at 50% 110%, rgba(255,138,43,.35), transparent 60%),
+  radial-gradient(ellipse at 20% 10%, rgba(46,230,201,.18), transparent 50%),
+  linear-gradient(180deg, #1a1f3a, #2a2440 60%, #3a2a35); }
+.home-bg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38%;
+  background: repeating-linear-gradient(90deg, #151a2c 0 26px, #1b2136 26px 40px, #12172a 40px 70px, #191f33 70px 92px);
+  clip-path: polygon(0 40%, 8% 40%, 8% 15%, 16% 15%, 16% 55%, 24% 55%, 24% 5%, 31% 0, 35% 30%, 42% 30%, 42% 50%, 52% 50%, 52% 10%, 60% 10%, 63% 35%, 70% 35%, 70% 20%, 80% 20%, 84% 45%, 90% 45%, 90% 25%, 100% 25%, 100% 100%, 0 100%); opacity: .95; }
+.home-inner { position: relative; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px 28px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; }
+.logo { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.logo-kicker { letter-spacing: 6px; font-size: 12px; color: var(--accent2); font-weight: 800; }
+.logo h1 { margin: 0; font-size: clamp(44px, 9vh, 72px); font-weight: 900; letter-spacing: 2px; line-height: 1; font-style: italic; text-shadow: 0 4px 0 #0b0e1a, 0 0 30px rgba(255,138,43,.4); }
+.logo h1 span { color: var(--accent); }
+.tagline { margin: 0; color: var(--muted); }
+.wallet { background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.wallet.sm { padding: 4px 10px; }
+.coin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3b0, #f5c542 50%, #b88a12); display: inline-block; box-shadow: 0 0 8px rgba(245,197,66,.6); }
+.menu { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- generic pages ---------- */
+.bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar h2 { margin: 0; font-size: 19px; flex: 1; }
+.back { background: var(--panel2); width: 40px; height: 40px; border-radius: 12px; font-size: 26px; line-height: 1; }
+.scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(20px + var(--sb)); }
+.wrap { max-width: 900px; margin: 0 auto; padding: 12px 16px; }
+.sub { color: var(--muted); font-size: 13px; margin: 2px 2px 12px; }
+
+/* ---------- tower ---------- */
+.tower-note { margin-bottom: 12px; padding: 10px 12px; background: rgba(46,230,201,.08); border: 1px solid rgba(46,230,201,.3); border-radius: 12px; font-size: 13px; color: #bff7ee; }
+#tower-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.floor { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: left; width: 100%; }
+.floor .num { width: 44px; height: 44px; border-radius: 12px; background: var(--panel2); display: grid; place-items: center; font-weight: 900; font-size: 18px; flex: none; }
+.floor .info { flex: 1; min-width: 0; }
+.floor .info b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.floor .info small { color: var(--muted); font-size: 12px; }
+.floor .state { font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 8px; flex: none; }
+.floor.cleared .state { background: rgba(93,255,154,.15); color: #7dffb0; }
+.floor.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px rgba(255,138,43,.25); }
+.floor.current .state { background: var(--accent); color: #1b1006; }
+.floor.locked { opacity: .5; }
+.floor.locked .state { background: var(--panel2); color: var(--muted); }
+.floor.boss .num { background: linear-gradient(180deg, #6b2a8a, #3b1650); color: #ffb3f0; }
+.floor.boss { border-color: #6b2a8a; }
+.reward-tag { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 800; color: var(--gold); }
+
+/* ---------- modal ---------- */
+.modal { position: absolute; inset: 0; background: rgba(5,7,15,.72); display: flex; align-items: center; justify-content: center; padding: max(10px, var(--st)) max(16px, var(--sr)) max(10px, var(--sb)) max(16px, var(--sl)); z-index: 50; backdrop-filter: blur(3px); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px 0; width: 100%; max-width: 760px; max-height: 100%; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.card.narrow { max-width: 460px; }
+.card h3 { margin: 0 0 4px; font-size: 21px; }
+.card .kicker { font-size: 12px; font-weight: 800; letter-spacing: 2px; color: var(--accent2); }
+.card .kicker.boss { color: #ff9af0; }
+.card p { color: #c9cfe3; font-size: 14px; line-height: 1.45; margin: 6px 0 10px; }
+.card-foot { position: sticky; bottom: 0; background: linear-gradient(0deg, var(--panel) 75%, transparent); padding: 12px 0 16px; margin-top: 4px; }
+.equip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.equip-opt { display: flex; gap: 12px; align-items: center; text-align: left; background: var(--panel2); border: 2px solid transparent; border-radius: 14px; padding: 9px 12px; width: 100%; position: relative; }
+.equip-opt.sel { border-color: var(--accent); background: #2f2a3c; }
+.equip-opt.locked { opacity: .4; }
+.equip-opt .eico { width: 44px; height: 44px; flex: none; border-radius: 12px; background: #151a2c; display: grid; place-items: center; }
+.equip-opt b { font-size: 15px; } .equip-opt small { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+.rec-tag { position: absolute; top: -8px; right: 10px; background: var(--gold); color: #2a1e00; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px; letter-spacing: .5px; }
+.rec-line { display: inline-block; background: rgba(245,197,66,.12); border: 1px solid rgba(245,197,66,.45); color: #ffe08a; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700; }
+.row { display: flex; gap: 10px; } .row > * { flex: 1; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.stat { background: var(--panel2); border-radius: 12px; padding: 10px; } .stat small { color: var(--muted); font-size: 11px; display: block; } .stat b { font-size: 18px; }
+.points-earned { text-align: center; font-size: 30px; font-weight: 900; color: var(--gold); margin: 6px 0; }
+.badge { display: inline-block; font-size: 11px; font-weight: 900; padding: 3px 8px; border-radius: 6px; background: var(--gold); color: #2a1e00; letter-spacing: 1px; }
+.unlock { background: linear-gradient(90deg, rgba(46,230,201,.18), rgba(46,230,201,.05)); border: 1px solid rgba(46,230,201,.5); border-radius: 12px; padding: 10px; margin: 10px 0; display: flex; gap: 10px; align-items: center; font-size: 14px; }
+
+/* ---------- missions / armory / help ---------- */
+#mission-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.mission { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; gap: 12px; align-items: center; }
+.mission .m-body { flex: 1; } .mission b { font-size: 15px; }
+.progress { height: 8px; background: #0e1222; border-radius: 6px; overflow: hidden; margin-top: 8px; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), #7dffb0); }
+.mission small { color: var(--muted); font-size: 12px; }
+.mission.claimed { opacity: .5; }
+#armory-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.arm { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.arm-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.arm-head .eico { width: 50px; height: 50px; border-radius: 14px; background: #151a2c; display: grid; place-items: center; }
+.skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.skin { background: var(--panel2); border: 2px solid transparent; border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.skin.on { border-color: var(--accent2); }
+.skin .sw { width: 32px; height: 32px; border-radius: 50%; }
+.skin small { color: var(--muted); font-weight: 600; }
+.help { columns: 2 340px; column-gap: 28px; }
+.help section { break-inside: avoid; margin-bottom: 14px; }
+.help h4 { margin: 0 0 6px; color: var(--accent); } .help p, .help li { color: #c9cfe3; font-size: 14px; line-height: 1.5; } .help ul { padding-left: 18px; margin: 0; } .help p { margin: 0 0 8px; }
+.legend { display: grid; grid-template-columns: 34px 1fr; gap: 8px 10px; align-items: center; font-size: 13px; color: #c9cfe3; }
+.legend i { width: 30px; height: 30px; border-radius: 6px; display: block; }
+
+/* ---------- play: full-screen map + floating glass controls ---------- */
+#play { padding: 0; background: #121628; }
+#stage { position: absolute; inset: 0; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.glass { background: rgba(12,15,30,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.pill { border-radius: 999px; padding: 6px 12px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.round { width: 42px; height: 42px; border-radius: 50%; font-size: 13px; }
+.hud-left { position: absolute; top: calc(8px + var(--st)); left: calc(10px + var(--sl)); display: flex; gap: 8px; align-items: center; z-index: 3; }
+.hud-center { position: absolute; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); z-index: 3; max-width: 34vw; white-space: nowrap; overflow: hidden; }
+.hud-center span { font-size: 11px; font-weight: 900; color: var(--accent); letter-spacing: 1px; }
+.hud-center b { overflow: hidden; text-overflow: ellipsis; }
+.hud-right { position: absolute; top: calc(8px + var(--st)); right: calc(10px + var(--sr)); display: flex; flex-direction: column; gap: 5px; align-items: flex-end; z-index: 3; max-width: 30vw; }
+.lives { display: inline-flex; gap: 3px; font-size: 19px; line-height: 1; letter-spacing: 0; }
+.lives .on { color: #ff4d6a; text-shadow: 0 0 8px rgba(255,77,106,.6); } .lives .off { color: rgba(255,255,255,.22); }
+.lives.hit { animation: shakeit .4s; }
+@keyframes shakeit { 20% { transform: translateX(-4px) } 40% { transform: translateX(4px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(2px) } }
+.sos { background: #2bdfff; color: #0b1020; font-weight: 900; font-size: 10px; padding: 2px 4px; border-radius: 4px; }
+.chip { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(12,15,30,.65); color: var(--muted); border: 1px solid rgba(255,255,255,.12); }
+.chip.hide { color: #7ff5e3; border-color: rgba(46,230,201,.5); } .chip.danger { background: rgba(180,20,20,.8); color: #fff; border-color: #ff8080; } .chip.info { color: #ffd27a; }
+.toast { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(10px + var(--sb)); width: min(46vw, 560px); z-index: 3; background: rgba(10,13,26,.72); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 7px 12px; font-size: 13px; line-height: 1.3; color: var(--muted); text-align: center; pointer-events: none; transition: color .3s, border-color .3s, opacity .4s; opacity: .85; backdrop-filter: blur(4px); }
+.toast:empty { opacity: 0; }
+.toast.show { color: var(--text); opacity: 1; } .toast.danger { border-color: var(--danger); color: #ffd6d6; background: rgba(60,8,12,.8); } .toast.good { border-color: #7dffb0; color: #d4ffe4; }
+
+.dpad { position: absolute; left: calc(14px + var(--sl)); bottom: calc(14px + var(--sb)); width: 186px; height: 186px; z-index: 4; }
+.dpad .d { position: absolute; width: 64px; height: 64px; border-radius: 18px; background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.28); font-size: 22px; color: rgba(255,255,255,.9); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.dpad .d:active, .act:active { background: rgba(255,255,255,.3); transform: scale(.95); }
+.dpad .up { left: 61px; top: 0; } .dpad .down { left: 61px; bottom: 0; } .dpad .left { left: 0; top: 61px; } .dpad .right { right: 0; top: 61px; }
+.dpad .wait { left: 66px; top: 66px; width: 54px; height: 54px; border-radius: 50%; font-size: 11px; font-weight: 900; letter-spacing: .5px; background: rgba(255,255,255,.07); }
+.actions { position: absolute; right: calc(14px + var(--sr)); bottom: calc(14px + var(--sb)); width: 190px; height: 186px; z-index: 4; }
+.act { position: absolute; border-radius: 50%; background: rgba(255,255,255,.12); border: 1.5px solid rgba(255,255,255,.28); display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.act small { font-size: 10px; font-weight: 900; letter-spacing: .5px; color: rgba(255,255,255,.8); }
+.act em { position: absolute; top: -2px; right: -2px; font-style: normal; font-size: 13px; font-weight: 900; background: var(--accent); color: #1b1006; min-width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; padding: 0 5px; }
+.act .ico { font-size: 22px; line-height: 1; }
+.act.equip { width: 104px; height: 104px; right: 0; bottom: 0; border: 3px solid var(--eq, #3ee08f); background: color-mix(in srgb, var(--eq, #3ee08f) 18%, rgba(12,15,30,.45)); box-shadow: 0 0 22px color-mix(in srgb, var(--eq, #3ee08f) 40%, transparent); }
+.act.equip.aiming { background: color-mix(in srgb, var(--eq, #3ee08f) 45%, rgba(12,15,30,.4)); }
+.act.equip.empty { opacity: .4; }
+.act.equip small { color: var(--eq, #3ee08f); font-size: 12px; }
+.act.light { width: 62px; height: 62px; left: 0; bottom: 22px; } .act.light.on { background: rgba(255,211,77,.3); border-color: #ffd34d; } .act.light.on small { color: #ffd34d; }
+.act.zoom { width: 54px; height: 54px; right: 26px; top: 0; } .act.zoom.on { border-color: var(--accent2); background: rgba(46,230,201,.25); }
+
+/* ---------- rotate prompt (phones held upright) ---------- */
+#rotate { display: none; position: fixed; inset: 0; z-index: 100; background: #0d1020; color: var(--text); flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
+#rotate b { font-size: 20px; } #rotate span { color: var(--muted); }
+#rotate .phone { width: 48px; height: 80px; border: 4px solid var(--accent); border-radius: 10px; animation: turn 2s ease-in-out infinite; }
+@keyframes turn { 0%, 25% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+@media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+
+/* ---------- small landscape phones ---------- */
+@media (max-height: 430px) {
+  .home-inner { padding: 12px 24px; gap: 20px; }
+  .btn { padding: 10px 16px; font-size: 15px; } .btn.big { padding: 13px; font-size: 18px; }
+  .menu { gap: 8px; }
+  .dpad { transform: scale(.88); transform-origin: left bottom; }
+  .actions { transform: scale(.88); transform-origin: right bottom; }
+  .toast { width: 40vw; font-size: 12px; }
+  .stat-grid { margin: 8px 0; }
+}
+/* desktop / tablet portrait windows: stack the home screen */
+@media (orientation: portrait) {
+  .home-inner { grid-template-columns: 1fr; max-width: 480px; }
+  .toast { width: calc(100vw - 32px); bottom: calc(220px + var(--sb)); }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="home-bg"></div>
+    <div class="home-inner">
+      <div class="logo">
+        <div class="logo-kicker">RESCUE UNIT</div>
+        <h1>JUMP<span>OVER</span></h1>
+        <p class="tagline">Think first. Move once. Bring them home.</p>
+        <div class="wallet"><span class="coin"></span><b id="home-points">0</b> points</div>
+      </div>
+      <div class="menu">
+        <button class="btn primary big" data-go="tower">Enter the Tower</button>
+        <button class="btn" data-go="missions">Daily Missions <span id="mission-dot" class="dot hidden"></span></button>
+        <button class="btn" data-go="armory">Armory &amp; Skins</button>
+        <button class="btn ghost" data-go="help">How to Play</button>
+      </div>
+    </div>
+    <button id="mute" class="icon-btn corner" aria-label="Toggle sound">🔊</button>
+  </section>
+
+  <!-- TOWER -->
+  <section id="tower" class="screen hidden">
+    <header class="bar"><button class="back" data-go="home">‹</button><h2>The Tower</h2><div class="wallet sm"><span class="coin"></span><b class="pts">0</b></div></header>
+    <div class="scroll"><div class="wrap">
+      <div class="tower-note" id="tower-note"></div>
+      <div id="tower-list"></div>
+    </div></div>
+  </section>
+
+  <!-- MISSIONS -->
+  <section id="missions" class="screen hidden">
+    <header class="bar"><button class="back" data-go="home">‹</button><h2>Daily Missions</h2><div class="wallet sm"><span class="coin"></span><b class="pts">0</b></div></header>
+    <div class="scroll"><div class="wrap">
+      <p class="sub" id="mission-reset"></p>
+      <div id="mission-list"></div>
+    </div></div>
+  </section>
+
+  <!-- ARMORY -->
+  <section id="armory" class="screen hidden">
+    <header class="bar"><button class="back" data-go="home">‹</button><h2>Armory</h2><div class="wallet sm"><span class="coin"></span><b class="pts">0</b></div></header>
+    <div class="scroll"><div class="wrap">
+      <p class="sub">Skins are cosmetic only — no stat changes. Each skin unlocks for one piece of equipment.</p>
+      <div id="armory-list"></div>
+    </div></div>
+  </section>
+
+  <!-- HELP -->
+  <section id="help" class="screen hidden">
+    <header class="bar"><button class="back" data-go="home">‹</button><h2>How to Play</h2><div></div></header>
+    <div class="scroll"><div class="wrap help" id="help-body"></div></div>
+  </section>
+
+  <!-- PLAY: the map fills the screen; everything else floats on top -->
+  <section id="play" class="screen hidden">
+    <div id="stage"><canvas id="cv"></canvas></div>
+
+    <div class="hud-left">
+      <button id="btn-pause" class="glass round" aria-label="Pause">❚❚</button>
+      <div class="glass pill"><span id="hud-lives" class="lives"></span></div>
+      <div class="glass pill"><span class="sos">SOS</span> <b id="hud-surv">0/0</b></div>
+    </div>
+    <div class="hud-center glass pill" id="hud-title"><span id="hud-level">FLOOR 1</span> <b id="hud-name">—</b></div>
+    <div class="hud-right" id="hud-chips"></div>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="dpad">
+      <button class="d up" data-dir="0,-1" aria-label="Up">▲</button>
+      <button class="d left" data-dir="-1,0" aria-label="Left">◀</button>
+      <button class="d right" data-dir="1,0" aria-label="Right">▶</button>
+      <button class="d down" data-dir="0,1" aria-label="Down">▼</button>
+      <button class="d wait" id="btn-wait" aria-label="Wait one turn">WAIT</button>
+    </div>
+    <div class="actions">
+      <button id="btn-zoom" class="act zoom" aria-label="Zoom"><span class="ico">⌕</span><small>ZOOM</small></button>
+      <button id="btn-light" class="act light" aria-label="Flashlight"><span class="ico">🔦</span><small>LIGHT</small></button>
+      <button id="btn-equip" class="act equip" aria-label="Use special equipment"><span class="ico" id="equip-ico"></span><small id="equip-label">EQUIP</small><em id="equip-count">0</em></button>
+    </div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden"><div class="card" id="modal-card"></div></div>
+
+  <!-- shown on phones held upright -->
+  <!-- start-up failure message (hidden unless the game cannot start) -->
+  <div id="bootfail" class="hidden"><b>Jumpover couldn't start.</b><span id="bootfail-msg"></span></div>
+  <div id="fps" class="hidden"></div>
+
+  <div id="rotate"><div class="phone"></div><b>Turn your phone sideways</b><span>Jumpover plays in landscape.</span></div>
+</div>
+
+<!-- load order matters: data -> level generator -> audio -> rules -> rendering -> app shell -->
+<script>
+/* ---- js/data.js ---- */
+// ============================================================
+// JUMPOVER — static game data: tuning, equipment, levels, missions
+// ============================================================
+'use strict';
+
+const TUNING = {
+  lives: 3,                // start every floor with 3 lives; any hit from a monster, bomb or cable costs 1
+  maxLives: 3,             // life pickups (+) can refill up to this
+  hiddenBombSlack: 1,      // hidden bombs: escape steps = shortest escape path + this (always escapable)
+  bossSlack: 1,            // boss strike: shortest path to safety + this (the strike itself is instantly lethal)
+  monsterCooldown: 2,      // turns a monster rests after it attacks
+  flashlightRange: 5,
+  flashlightDetectBonus: 1,// monsters see you 1 tile further when your light is on in the dark
+  pointsFirstClear: 3,
+  pointsReplay: 1,
+  goldSkinCost: 60,        // ~30 levels' worth of effort (mix of first clears + replays + dailies)
+  legendSkinCost: 120,     // ~60 levels' worth
+  equipUnlockEvery: 21,    // new equipment at every 21st level (21, 42, ...)
+  bossEvery: 7,
+};
+
+const EQUIPMENT = {
+  spring: {
+    name: 'Spring Shoes', short: 'JUMP', charges: 4, unlockAt: 0, color: '#3ee08f', icon: 'spring', minJump: 2, maxJump: 4,
+    desc: 'Long jump: 2–4 tiles in a straight line, clearing bombs, danger zones, rubble, cover and monsters. Can\'t pass tall walls.',
+  },
+  disc: {
+    name: 'Teleport Disc', short: 'WARP', charges: 3, unlockAt: 0, color: '#5bb8ff', icon: 'disc', range: 2.3,
+    desc: 'Short warp to ANY free tile within 2 (diagonals too) — even through walls. Flexible, but short range.',
+  },
+  scanner: {
+    name: 'Danger Scanner', short: 'SCAN', charges: 3, unlockAt: 0, color: '#ff7ab8', icon: 'scan', range: 6,
+    desc: 'Pulse within 6 tiles: permanently reveals hidden bombs and shows monsters (even in the dark) for 10 moves.',
+  },
+  shield: {
+    name: 'Holo Barrier', short: 'WALL', charges: 2, unlockAt: 21, color: '#2ee6c9', icon: 'shield',
+    desc: 'Project a permanent cover barrier on an adjacent tile. Hide beside it like any cover.',
+  },
+  cloak: {
+    name: 'Phase Cloak', short: 'CLOAK', charges: 2, unlockAt: 42, color: '#c18bff', icon: 'cloak',
+    desc: 'For 6 moves, small monsters cannot detect you. Brutes still can.',
+  },
+};
+const EQUIP_ORDER = ['spring', 'disc', 'scanner', 'shield', 'cloak'];
+
+const SKINS = {
+  base:   { name: 'Standard', cost: 0 },
+  gold:   { name: 'Gold', cost: TUNING.goldSkinCost, color: '#f5c542', glow: '#ffe08a' },
+  legend: { name: 'Legendary Red', cost: TUNING.legendSkinCost, color: '#ff3b3b', glow: '#ff9a7a' },
+};
+
+// ---------------- Handmade levels 1–7 ----------------
+// Authored in portrait (11 wide × 15 tall, start at the bottom) and rotated to landscape
+// (15 wide × 11 tall, start on the left) by getLevelDef().
+// Legend:  # wall   = rubble   C cover   x exposed cables   . floor
+//          P start  S survivor k caged survivor (boss)  + extra life
+//          B visible bomb (3×3 proximity trigger)  h hidden bomb  Y pylon (boss)  O boss body
+// Monsters: {t:'skitter'|'brute', path:[[x,y],...]} — path loops through waypoints.
+// dark: [[x0,y0,x1,y1], ...] inclusive rectangles of unlit interior.
+// rec: recommended equipment (shown before the floor starts; never strictly required — you have 3 lives).
+const HANDMADE = [
+  {
+    name: 'First Response',
+    brief: 'Two civilians are trapped in the plaza. A Skitter patrols the avenue — stand beside cover (teal corners) and it cannot see you. Use WAIT to let it pass.',
+    map: [
+      '###########',
+      '#S...#...S#',
+      '#....#....#',
+      '#..C.#.C..#',
+      '#....#....#',
+      '##=.###.=##',
+      '#.........#',
+      '#.........#',
+      '#.C.....C.#',
+      '#.........#',
+      '####B=.####',
+      '#.........#',
+      '#.......C.#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [{ t: 'skitter', path: [[1, 7], [9, 7]] }],
+    dark: [],
+  },
+  {
+    name: 'Broken Avenue',
+    rec: 'spring',
+    brief: 'A bomb seals the west survivor\'s alcove — its yellow square is the trigger zone. Spring Shoes can leap clean over it. A hidden bomb waits near the east survivor.',
+    map: [
+      '###########',
+      '#S.#.+.#.S#',
+      '#..#.B.#..#',
+      '#..=...=h.#',
+      '#B.#...#..#',
+      '#..##.##.C#',
+      '#.........#',
+      '#.C..=....#',
+      '#....=..h.#',
+      '#==.====B=#',
+      '#.........#',
+      '#..C......#',
+      '#.........#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [
+      { t: 'skitter', path: [[1, 6], [9, 6]] },
+      { t: 'skitter', path: [[9, 11], [1, 11]] },
+    ],
+    dark: [],
+  },
+  {
+    name: 'Dark Lobby',
+    rec: 'scanner',
+    brief: 'The lobby has lost power and hides several bombs. The Scanner reveals them; the flashlight lights the way — but in the dark it lets monsters spot you from further away.',
+    map: [
+      '###########',
+      '#S..#....S#',
+      '#...#.S=..#',
+      '#.h.#.....#',
+      '#...##.##.#',
+      '#.C.....h.#',
+      '#....=....#',
+      '#.h....C..#',
+      '####.#.####',
+      '#.........#',
+      '#..C...=..#',
+      '#...B.....#',
+      '#.......C.#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [
+      { t: 'skitter', path: [[3, 5], [9, 5]] },
+      { t: 'skitter', path: [[9, 9], [1, 9]] },
+    ],
+    dark: [[1, 1, 9, 7]],
+  },
+  {
+    name: 'Transit Hub',
+    brief: 'A Brute guards the concourse. Brutes see through cover — you stay safe, but if it keeps you in its zone it smashes the cover you hid behind.',
+    map: [
+      '###########',
+      '#S...=...S#',
+      '#.C.....C.#',
+      '#...###...#',
+      '#=..#S#..=#',
+      '#....h....#',
+      '#.C.....C.#',
+      '#...=.=...#',
+      '#.B.....B.#',
+      '#..C...C..#',
+      '##=.....=##',
+      '#....+....#',
+      '#.C.....C.#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [
+      { t: 'brute', path: [[2, 5], [8, 5]] },
+      { t: 'skitter', path: [[1, 3], [1, 9]] },
+    ],
+    dark: [],
+  },
+  {
+    name: 'Collapsed Clinic',
+    rec: 'scanner',
+    brief: 'The clinic is dark and the floor is live with exposed cables (x) — each one costs a life. Three patients still inside.',
+    map: [
+      '###########',
+      '#S.x...x.S#',
+      '#..x.=.x..#',
+      '#..#...#..#',
+      '#C.#.h.#.C#',
+      '#..##.##..#',
+      '#.........#',
+      '#..=.S.=..#',
+      '#.........#',
+      '###.#.#.###',
+      '#..h...B..#',
+      '#.C.....C.#',
+      '#....+....#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [
+      { t: 'skitter', path: [[1, 6], [9, 6]] },
+      { t: 'brute', path: [[4, 1], [6, 1]] },
+    ],
+    dark: [[1, 1, 9, 8]],
+  },
+  {
+    name: 'Skyrail Overpass',
+    rec: 'disc',
+    brief: 'Rubble and bombs seal off the far survivor. Warp through the thin rail walls with the Teleport Disc — or long-jump a bombed corridor with Spring Shoes.',
+    map: [
+      '###########',
+      '#S.....=.S#',
+      '#.###.###.#',
+      '#.#.....#.#',
+      '#.#.C.h.#.#',
+      '#B#.....#B#',
+      '#...#S#...#',
+      '#.=.....=.#',
+      '#...C.C...#',
+      '#.###B###.#',
+      '#...h.....#',
+      '#.C..=..C.#',
+      '#..+......#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [
+      { t: 'skitter', path: [[1, 10], [9, 10]] },
+      { t: 'brute', path: [[3, 7], [7, 7]] },
+    ],
+    dark: [[3, 3, 7, 5]],
+  },
+  {
+    name: 'The Colossus',
+    boss: true,
+    brief: 'BOSS — The Colossus holds four survivors in containment. Step on all 3 pylons (Y) to overload it. Its giant fist kills in ONE hit, lives or not: when the red zone appears, reach a safe tile or hide beside cover before the step counter runs out.',
+    map: [
+      '###########',
+      '#k.......k#',
+      '#..C...C..#',
+      '#.Y.....Y.#',
+      '#.........#',
+      '#C..OOO..C#',
+      '#...OOO...#',
+      '#...OOO...#',
+      '#C.......C#',
+      '#..h...h..#',
+      '#.C..Y..C.#',
+      '#.........#',
+      '#k..C.C..k#',
+      '#....P....#',
+      '###########',
+    ],
+    monsters: [{ t: 'skitter', path: [[2, 4], [8, 4]] }],
+    dark: [],
+    bossCfg: { interval: 5, patterns: ['cross', 'ring', 'target', 'outer'] },
+  },
+];
+
+const DISTRICTS = ['Neon Market', 'Harbor Arcology', 'Skyrail Depot', 'Old Kowloon Block', 'Solar Exchange', 'Med Spire',
+  'Ring Road', 'Data Vault', 'Monorail Yard', 'Hydro Plant', 'Civic Atrium', 'Lantern Quarter', 'Cargo Lift', 'Sunken Mall'];
+const SUFFIXES = ['Ruins', 'Collapse', 'Blackout', 'Breach', 'Fallout', 'Crossing', 'Underpass', 'Lockdown', 'Wreckage', 'Siege'];
+const BOSS_NAMES = ['The Colossus', 'Iron Matron', 'The Overseer', 'Hive Engine', 'Siege Warden', 'Titan Mk.II'];
+
+// ---------------- Daily missions ----------------
+const MISSION_POOL = [
+  { id: 'clear3',   text: 'Clear 3 levels',                       target: 3,  reward: 3, ev: 'clear' },
+  { id: 'rescue10', text: 'Rescue 10 survivors',                  target: 10, reward: 3, ev: 'rescue' },
+  { id: 'equip8',   text: 'Use special equipment 8 times',        target: 8,  reward: 2, ev: 'equip' },
+  { id: 'flawless', text: 'Clear a level without losing a life',  target: 1,  reward: 3, ev: 'flawless' },
+  { id: 'scan3',    text: 'Reveal 3 hidden bombs with the Scanner', target: 3, reward: 2, ev: 'scanBomb' },
+  { id: 'boss1',    text: 'Clear a boss level',                   target: 1,  reward: 4, ev: 'boss' },
+  { id: 'replay2',  text: 'Replay 2 cleared levels',              target: 2,  reward: 2, ev: 'replay' },
+  { id: 'hide4',    text: 'Escape 4 monster alerts or armed bombs', target: 4, reward: 2, ev: 'evade' },
+  { id: 'jump5',    text: 'Jump over 5 bombs, zones or hazards',  target: 5,  reward: 2, ev: 'hop' },
+];
+
+</script>
+<script>
+/* ---- js/levelgen.js ---- */
+// ============================================================
+// JUMPOVER — level lookup + procedural generator for levels 8+
+// ============================================================
+'use strict';
+
+const MAP_W = 11, MAP_H = 15;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function isBossLevel(n) { return n % TUNING.bossEvery === 0; }
+function equipUnlockedAtLevel(n) {
+  return EQUIP_ORDER.find(id => EQUIPMENT[id].unlockAt === n) || null;
+}
+
+// Levels are authored/generated in portrait (11×15, start at bottom) and rotated clockwise for the
+// landscape screen (15×11, start on the left). Rotation: (x, y) -> (H-1-y, x).
+function rotateDef(def) {
+  const H0 = def.map.length, W0 = def.map[0].length;
+  const rp = ([x, y]) => [H0 - 1 - y, x];
+  const map = [];
+  for (let ny = 0; ny < W0; ny++) { let row = ''; for (let nx = 0; nx < H0; nx++) row += def.map[H0 - 1 - nx][ny]; map.push(row); }
+  const monsters = (def.monsters || []).map(m => Object.assign({}, m, { path: m.path.map(rp) }));
+  const dark = (def.dark || []).map(([x0, y0, x1, y1]) => [H0 - 1 - y1, x0, H0 - 1 - y0, x1]);
+  return Object.assign({}, def, { map, monsters, dark });
+}
+
+const _levelCache = {};
+function getLevelDef(n) {
+  if (_levelCache[n]) return _levelCache[n];
+  let def;
+  if (n <= HANDMADE.length) def = Object.assign({ n }, HANDMADE[n - 1]);
+  else def = isBossLevel(n) ? genBoss(n) : genLevel(n);
+  return (_levelCache[n] = rotateDef(def));
+}
+
+// ---------- fairness checks used by the generator ----------
+const bombZone = (x, y) => { const z = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) z.push([x + dx, y + dy]); return z; };
+// every target reachable from the start without entering any visible-bomb trigger zone
+function targetsReachableAvoidingBombs(grid, start, targets) {
+  const zone = new Set();
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === 'B') bombZone(x, y).forEach(([a, b]) => zone.add(a + ',' + b));
+  if (zone.has(start[0] + ',' + start[1])) return false;
+  const dist = bfs(grid, start[0], start[1], (ch, x, y) => !BLOCKING_CH.has(ch) && ch !== 'S' && ch !== 'Y' && ch !== 'x' && !zone.has(x + ',' + y));
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (!targets.includes(grid[y][x])) continue;
+    if (zone.has(x + ',' + y) && grid[y][x] !== '+') return false;
+    if (grid[y][x] === '+') continue; // pickups are optional
+    if (!DIRS4.some(([dx, dy]) => inside(x + dx, y + dy) && dist[y + dy][x + dx] >= 0)) return false;
+  }
+  return true;
+}
+// a hidden bomb is only kept if there is a walkable route out of its 3×3 blast from the bomb tile
+function hiddenBombEscapable(grid, x, y) {
+  const dist = bfs(grid, x, y, ch => !BLOCKING_CH.has(ch) && ch !== 'S' && ch !== 'Y' && ch !== 'x');
+  for (let yy = 0; yy < MAP_H; yy++) for (let xx = 0; xx < MAP_W; xx++) if (dist[yy][xx] >= 0 && Math.max(Math.abs(xx - x), Math.abs(yy - y)) > 1) return true;
+  return false;
+}
+
+// ---------- helpers on char grids ----------
+const BLOCKING_CH = new Set(['#', '=', 'C', 'O', 'k']);
+function inside(x, y) { return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H; }
+function interior(x, y) { return x >= 1 && y >= 1 && x < MAP_W - 1 && y < MAP_H - 1; }
+const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function bfs(grid, sx, sy, passable) {
+  const dist = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(-1));
+  const q = [[sx, sy]]; dist[sy][sx] = 0;
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of DIRS4) {
+      const nx = x + dx, ny = y + dy;
+      if (!inside(nx, ny) || dist[ny][nx] >= 0) continue;
+      if (!passable(grid[ny][nx], nx, ny)) continue;
+      dist[ny][nx] = dist[y][x] + 1;
+      q.push([nx, ny]);
+    }
+  }
+  return dist;
+}
+
+// Make sure every target (survivor / pack / pylon / cage) has a walkable approach from the start.
+function ensureConnectivity(grid, start, targetChars) {
+  const walk = ch => !BLOCKING_CH.has(ch) && ch !== 'S' && ch !== 'Y';
+  for (let pass = 0; pass < 12; pass++) {
+    const dist = bfs(grid, start[0], start[1], walk);
+    let fixed = false;
+    for (let y = 0; y < MAP_H && !fixed; y++) for (let x = 0; x < MAP_W && !fixed; x++) {
+      if (!targetChars.includes(grid[y][x])) continue;
+      if (DIRS4.some(([dx, dy]) => inside(x + dx, y + dy) && dist[y + dy][x + dx] >= 0)) continue;
+      // carve: BFS through any interior tile (except boss/cages) from target until we hit a reachable tile
+      const prev = {}; const q = [[x, y]]; const seen = new Set([x + ',' + y]); let hit = null;
+      while (q.length && !hit) {
+        const [cx, cy] = q.shift();
+        for (const [dx, dy] of DIRS4) {
+          const nx = cx + dx, ny = cy + dy, key = nx + ',' + ny;
+          if (!interior(nx, ny) || seen.has(key) || grid[ny][nx] === 'O' || grid[ny][nx] === 'k') continue;
+          seen.add(key); prev[key] = [cx, cy];
+          if (dist[ny][nx] >= 0) { hit = [nx, ny]; break; }
+          q.push([nx, ny]);
+        }
+      }
+      if (hit) {
+        let cur = prev[hit[0] + ',' + hit[1]];
+        while (cur && !(cur[0] === x && cur[1] === y)) {
+          const ch = grid[cur[1]][cur[0]];
+          if (BLOCKING_CH.has(ch) || ch === 'S' || ch === 'Y') grid[cur[1]][cur[0]] = '.';
+          cur = prev[cur[0] + ',' + cur[1]];
+        }
+      }
+      fixed = true;
+    }
+    if (!fixed) return;
+  }
+}
+
+function adjacentTo(grid, x, y, chars) {
+  return DIRS4.some(([dx, dy]) => inside(x + dx, y + dy) && chars.includes(grid[y + dy][x + dx]));
+}
+
+function makePatrols(grid, rnd, count, bruteChance, avoid) {
+  const monsters = [];
+  const used = new Set();
+  const ok = (x, y) => interior(x, y) && (grid[y][x] === '.' || grid[y][x] === 'x' || grid[y][x] === 'h' || grid[y][x] === 'B');
+  for (let tries = 0; tries < 300 && monsters.length < count; tries++) {
+    const x = 1 + Math.floor(rnd() * (MAP_W - 2)), y = 1 + Math.floor(rnd() * (MAP_H - 4));
+    if (!ok(x, y) || used.has(x + ',' + y)) continue;
+    if (Math.abs(x - avoid[0]) + Math.abs(y - avoid[1]) < 5) continue;
+    const horiz = rnd() < 0.55;
+    const [dx, dy] = horiz ? [1, 0] : [0, 1];
+    let a = [x, y], b = [x, y];
+    while (ok(a[0] - dx, a[1] - dy) && Math.abs(a[0] - x) + Math.abs(a[1] - y) < 4) a = [a[0] - dx, a[1] - dy];
+    while (ok(b[0] + dx, b[1] + dy) && Math.abs(b[0] - x) + Math.abs(b[1] - y) < 4) b = [b[0] + dx, b[1] + dy];
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 3) continue;
+    // the monster spawns at an endpoint: keep both ends well outside detection range of the start
+    if (Math.hypot(a[0] - avoid[0], a[1] - avoid[1]) < 4.5) continue;
+    if (Math.hypot(b[0] - avoid[0], b[1] - avoid[1]) < 4.5) continue;
+    let clash = false;
+    for (let i = 0, p = a.slice(); i < 12; i++) { if (used.has(p[0] + ',' + p[1])) clash = true; if (p[0] === b[0] && p[1] === b[1]) break; p = [p[0] + dx, p[1] + dy]; }
+    if (clash) continue;
+    for (let i = 0, p = a.slice(); i < 12; i++) { used.add(p[0] + ',' + p[1]); if (p[0] === b[0] && p[1] === b[1]) break; p = [p[0] + dx, p[1] + dy]; }
+    monsters.push({ t: rnd() < bruteChance ? 'brute' : 'skitter', path: rnd() < 0.5 ? [a, b] : [b, a] });
+  }
+  return monsters;
+}
+
+function randomFloor(grid, rnd, pred, tries = 200) {
+  for (let i = 0; i < tries; i++) {
+    const x = 1 + Math.floor(rnd() * (MAP_W - 2)), y = 1 + Math.floor(rnd() * (MAP_H - 2));
+    if (grid[y][x] === '.' && (!pred || pred(x, y))) return [x, y];
+  }
+  return null;
+}
+
+// ---------- standard level ----------
+function genLevel(n) {
+  const rnd = mulberry32(n * 7919 + 13);
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const grid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => interior(x, y) ? '.' : '#'));
+  const dark = [];
+  const buildings = [];
+  const nb = 2 + (rnd() < 0.6 ? 1 : 0);
+  for (let t = 0; t < 80 && buildings.length < nb; t++) {
+    const w = ri(4, 6), h = ri(4, 5);
+    const x0 = ri(0, MAP_W - w), y0 = ri(0, 11 - h);
+    const x1 = x0 + w - 1, y1 = y0 + h - 1;
+    if (buildings.some(b => !(x1 + 1 < b.x0 || x0 - 1 > b.x1 || y1 + 1 < b.y0 || y0 - 1 > b.y1))) continue;
+    buildings.push({ x0, y0, x1, y1 });
+  }
+  const darkChance = Math.min(0.8, 0.3 + n * 0.015);
+  for (const b of buildings) {
+    const doors = [];
+    for (let x = b.x0; x <= b.x1; x++) for (let y = b.y0; y <= b.y1; y++) {
+      const edge = x === b.x0 || x === b.x1 || y === b.y0 || y === b.y1;
+      if (!edge) continue;
+      if (inside(x, y)) grid[y][x] = '#';
+      const corner = (x === b.x0 || x === b.x1) && (y === b.y0 || y === b.y1);
+      if (corner || !interior(x, y)) continue;
+      const ox = x === b.x0 ? -1 : x === b.x1 ? 1 : 0, oy = y === b.y0 ? -1 : y === b.y1 ? 1 : 0;
+      if (interior(x + ox, y + oy)) doors.push([x, y]);
+    }
+    const nd = Math.min(doors.length, ri(1, 2));
+    for (let i = 0; i < nd; i++) { const d = doors.splice(Math.floor(rnd() * doors.length), 1)[0]; grid[d[1]][d[0]] = '.'; }
+    // a little collapse: knock one random wall chunk into rubble
+    if (rnd() < 0.6 && doors.length) { const d = doors[Math.floor(rnd() * doors.length)]; grid[d[1]][d[0]] = '='; }
+    if (rnd() < darkChance && b.x1 - b.x0 >= 2 && b.y1 - b.y0 >= 2) dark.push([Math.max(1, b.x0 + 1), Math.max(1, b.y0 + 1), Math.min(MAP_W - 2, b.x1 - 1), Math.min(MAP_H - 2, b.y1 - 1)]);
+  }
+  const start = [ri(3, 7), 13];
+  for (let y = 12; y <= 13; y++) for (let x = start[0] - 1; x <= start[0] + 1; x++) grid[y][x] = '.';
+  grid[start[1]][start[0]] = 'P';
+  const nearStart = (x, y, d) => Math.abs(x - start[0]) + Math.abs(y - start[1]) < d;
+
+  for (let i = ri(4, 7); i > 0; i--) { const p = randomFloor(grid, rnd, (x, y) => !nearStart(x, y, 3)); if (p) grid[p[1]][p[0]] = '='; }
+  for (let i = ri(4, 6); i > 0; i--) { const p = randomFloor(grid, rnd, (x, y) => !nearStart(x, y, 2) && !adjacentTo(grid, x, y, ['C'])); if (p) grid[p[1]][p[0]] = 'C'; }
+
+  const nSurv = Math.min(4, 2 + Math.floor(n / 12));
+  const placed = [];
+  for (let i = 0; i < nSurv; i++) {
+    let best = null, bestScore = -1;
+    for (let t = 0; t < 40; t++) {
+      const p = randomFloor(grid, rnd, (x, y) => y < 10 && !adjacentTo(grid, x, y, ['S']));
+      if (!p) continue;
+      const inBuilding = buildings.some(b => p[0] > b.x0 && p[0] < b.x1 && p[1] > b.y0 && p[1] < b.y1);
+      const spread = placed.reduce((m, q) => Math.min(m, Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1])), 20);
+      const score = (13 - p[1]) + (inBuilding ? 4 : 0) + Math.min(spread, 6) + rnd() * 2;
+      if (score > bestScore) { best = p; bestScore = score; }
+    }
+    if (best) { grid[best[1]][best[0]] = 'S'; placed.push(best); }
+  }
+  for (let i = ri(1, 2); i > 0; i--) { const p = randomFloor(grid, rnd); if (p) grid[p[1]][p[0]] = '+'; }
+  ensureConnectivity(grid, start, ['S', '+']);
+
+  // hazards (each cable tile costs a life, so keep them rare)
+  // and never on the only path to a survivor
+  if (n >= 9) for (let i = ri(0, 2); i > 0; i--) {
+    const p = randomFloor(grid, rnd, (x, y) => !nearStart(x, y, 3));
+    if (!p) continue;
+    grid[p[1]][p[0]] = 'x';
+    if (!targetsReachableAvoidingBombs(grid, start, ['S'])) grid[p[1]][p[0]] = '.';
+  }
+  // survivors must be reachable on foot before any bomb goes down (connectivity repair ignores cables)
+  if (!targetsReachableAvoidingBombs(grid, start, ['S'])) { for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === 'x') grid[y][x] = '.'; }
+  // visible bombs prefer corridors / doorways
+  const corridor = (x, y) => {
+    const b = (dx, dy) => BLOCKING_CH.has(grid[y + dy][x + dx]);
+    return (b(1, 0) && b(-1, 0) && !b(0, 1) && !b(0, -1)) || (b(0, 1) && b(0, -1) && !b(1, 0) && !b(-1, 0));
+  };
+  // visible bombs: a bomb is only kept if the floor is still completable without entering any bomb zone
+  // (equipment is a shortcut, never a hard requirement)
+  const nVis = Math.min(4, 1 + Math.floor(n / 6));
+  for (let i = 0; i < nVis; i++) {
+    const p = randomFloor(grid, rnd, (x, y) => corridor(x, y) && !nearStart(x, y, 4) && !adjacentTo(grid, x, y, ['C', 'B']), 300)
+      || randomFloor(grid, rnd, (x, y) => !nearStart(x, y, 4) && !adjacentTo(grid, x, y, ['C', 'B']));
+    if (!p) continue;
+    grid[p[1]][p[0]] = 'B';
+    if (!targetsReachableAvoidingBombs(grid, start, ['S', '+'])) grid[p[1]][p[0]] = '.';
+  }
+  const nHid = Math.min(5, 1 + Math.floor(n / 5));
+  for (let i = 0; i < nHid; i++) {
+    const p = randomFloor(grid, rnd, (x, y) => !nearStart(x, y, 3) && !adjacentTo(grid, x, y, ['C', 'h']));
+    if (p && hiddenBombEscapable(grid, p[0], p[1])) grid[p[1]][p[0]] = 'h';
+  }
+  const nMon = Math.min(4, 1 + Math.floor(n / 7));
+  const bruteChance = n >= 8 ? Math.min(0.35, 0.1 + n * 0.008) : 0;
+  const monsters = makePatrols(grid, rnd, nMon, bruteChance, start);
+
+  const name = DISTRICTS[ri(0, DISTRICTS.length - 1)] + ' ' + SUFFIXES[ri(0, SUFFIXES.length - 1)];
+  const nb2 = grid.flat().filter(c => c === 'B').length, nh = grid.flat().filter(c => c === 'h').length;
+  const brutes = monsters.filter(m => m.t === 'brute').length;
+  const brief = `${placed.length} survivors trapped. Intel: ${monsters.length} monster${monsters.length > 1 ? 's' : ''}` +
+    (brutes ? ` (${brutes} Brute${brutes > 1 ? 's' : ''})` : '') + `, ${nb2} visible bomb${nb2 !== 1 ? 's' : ''}, ~${nh} hidden.` +
+    (dark.length ? ' Unlit interiors detected.' : '');
+  // soft gear recommendation from the layout
+  const rec = dark.length && nh >= 2 ? 'scanner' : nb2 >= 2 ? 'spring' : buildings.length >= 3 ? 'disc' : null;
+  return { n, name, brief, rec, map: grid.map(r => r.join('')), monsters, dark };
+}
+
+// ---------- boss level ----------
+function genBoss(n) {
+  const tier = n / TUNING.bossEvery; // 2 at level 14
+  const rnd = mulberry32(n * 104729 + 7);
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const grid = Array.from({ length: MAP_H }, (_, y) => Array.from({ length: MAP_W }, (_, x) => interior(x, y) ? '.' : '#'));
+  for (let y = 5; y <= 7; y++) for (let x = 4; x <= 6; x++) grid[y][x] = 'O';
+  [[1, 1], [9, 1], [1, 12], [9, 12]].forEach(([x, y]) => grid[y][x] = 'k');
+  const start = [5, 13]; grid[13][5] = 'P';
+  const pylonSpots = [[2, 3], [8, 3], [5, 10], [1, 7], [9, 7], [5, 2], [2, 10], [8, 10]];
+  const nPy = Math.min(5, 3 + Math.floor((tier - 1) / 2));
+  for (let i = 0; i < nPy; i++) { const p = pylonSpots.splice(ri(0, pylonSpots.length - 1), 1)[0]; grid[p[1]][p[0]] = 'Y'; }
+  // symmetric cover pairs
+  for (let i = ri(3, 4); i > 0; i--) {
+    const p = randomFloor(grid, rnd, (x, y) => x <= 4 && y < 12 && !adjacentTo(grid, x, y, ['Y', 'C', 'k']));
+    if (!p) continue;
+    grid[p[1]][p[0]] = 'C';
+    const mx = MAP_W - 1 - p[0];
+    if (grid[p[1]][mx] === '.') grid[p[1]][mx] = 'C';
+  }
+  for (let i = ri(2, 4); i > 0; i--) { const p = randomFloor(grid, rnd, (x, y) => y < 12); if (p) grid[p[1]][p[0]] = '='; }
+  if (rnd() < 0.7) { const p = randomFloor(grid, rnd); if (p) grid[p[1]][p[0]] = '+'; }
+  ensureConnectivity(grid, start, ['Y', 'k', '+']);
+  for (let i = 0; i < Math.min(4, tier); i++) {
+    const p = randomFloor(grid, rnd, (x, y) => y < 12 && !adjacentTo(grid, x, y, ['C', 'h']));
+    if (p && hiddenBombEscapable(grid, p[0], p[1])) grid[p[1]][p[0]] = 'h';
+  }
+  for (let i = 0; i < Math.floor(tier / 2); i++) {
+    const p = randomFloor(grid, rnd, (x, y) => y < 12 && !adjacentTo(grid, x, y, ['C']));
+    if (!p) continue;
+    grid[p[1]][p[0]] = 'B';
+    if (!targetsReachableAvoidingBombs(grid, start, ['Y', 'k'])) grid[p[1]][p[0]] = '.';
+  }
+  const monsters = makePatrols(grid, rnd, Math.min(3, tier - 1), tier >= 3 ? 0.3 : 0, start);
+  const allPatterns = ['cross', 'ring', 'target', 'outer', 'checker', 'lines'];
+  const patterns = allPatterns.slice(0, Math.min(allPatterns.length, 3 + tier));
+  const bossCfg = { interval: Math.max(3, 5 - Math.floor(tier / 3)), patterns };
+  const name = BOSS_NAMES[(tier - 1) % BOSS_NAMES.length] + (tier > BOSS_NAMES.length ? ' Ω' : '');
+  const brief = `BOSS — ${name} holds four survivors. Activate all ${nPy} pylons to overload it. Every ${bossCfg.interval} moves its fist strikes — ONE hit kills, whatever your lives. Reach a safe tile or hide beside cover before the step counter runs out.`;
+  return { n, name, boss: true, brief, map: grid.map(r => r.join('')), monsters, dark: [], bossCfg };
+}
+
+</script>
+<script>
+/* ---- js/audio.js ---- */
+// ============================================================
+// JUMPOVER — synthesized sound effects (no audio files)
+// ============================================================
+'use strict';
+
+const SFX = (() => {
+  let ac = null; let muted = false;
+  function ctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+  function tone(freq, dur, type = 'square', vol = 0.06, slide = 0) {
+    if (muted) return; const c = ctx(); if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, c.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), c.currentTime + dur);
+    g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+  }
+  function noise(dur, vol = 0.25) {
+    if (muted) return; const c = ctx(); if (!c) return;
+    const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 900; s.buffer = b; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+  }
+  return {
+    get muted() { return muted; }, set muted(v) { muted = v; },
+    // silence the audio engine while the page is in the background (and wake it again on return)
+    suspend: () => { try { if (ac && ac.state === 'running') ac.suspend(); } catch (e) { /* ignore */ } },
+    resume: () => { try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) { /* ignore */ } },
+    step: () => tone(180, 0.05, 'triangle', 0.04),
+    bump: () => tone(90, 0.08, 'square', 0.03),
+    boom: () => { noise(0.7, 0.35); tone(80, 0.5, 'sawtooth', 0.08, -50); },
+    alert: () => { tone(880, 0.09, 'square', 0.05); setTimeout(() => tone(660, 0.12, 'square', 0.05), 100); },
+    tick: () => tone(1200, 0.04, 'square', 0.03),
+    rescue: () => { tone(523, 0.1, 'triangle', 0.07); setTimeout(() => tone(784, 0.18, 'triangle', 0.07), 90); },
+    jump: () => tone(300, 0.25, 'sine', 0.07, 600),
+    warp: () => tone(900, 0.25, 'sine', 0.06, -700),
+    scan: () => tone(400, 0.6, 'sine', 0.05, 900),
+    hurt: () => tone(160, 0.25, 'sawtooth', 0.08, -80),
+    heal: () => { tone(600, 0.1, 'sine', 0.06); setTimeout(() => tone(900, 0.15, 'sine', 0.06), 80); },
+    pick: () => tone(1000, 0.08, 'triangle', 0.05),
+    pylon: () => tone(220, 0.5, 'sine', 0.07, 660),
+    win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.07), i * 120)),
+    lose: () => [392, 330, 262].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'sawtooth', 0.05), i * 160)),
+    click: () => tone(700, 0.03, 'triangle', 0.03),
+  };
+})();
+
+</script>
+<script>
+/* ---- js/game.js ---- */
+// ============================================================
+// JUMPOVER — in-level engine: rules, turn logic, step-based escapes, rendering
+// The world is fully turn-based: nothing advances until the player acts.
+// ============================================================
+'use strict';
+
+// tile codes
+const T_FLOOR = 0, T_WALL = 1, T_RUBBLE = 2, T_COVER = 3, T_HAZARD = 4, T_BARRIER = 5, T_BOSS = 6;
+
+const MONSTER_STATS = {
+  skitter: { r: 2, name: 'Skitter', info: 'Skitter — detects you within 2 tiles. Cannot see you beside cover. If it spots you, leave its zone before the step counter hits 0 or lose a life.' },
+  brute:   { r: 2.5, name: 'Brute', info: 'Brute — detects within 2.5 tiles and sees through cover. Cover keeps you safe, but if you stay in its zone it smashes that cover.' },
+};
+
+
+const sign = v => v > 0 ? 1 : v < 0 ? -1 : 0;
+const cheb = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+const euc = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const K = (x, y) => x + ',' + y;
+const DIR4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+// frame-rate independent exponential smoothing (same technique as Cinderwatch's damp())
+const damp = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
+// remove items failing keep() without allocating a new array every frame
+function compactInPlace(arr, keep) { let j = 0; for (let i = 0; i < arr.length; i++) if (keep(arr[i])) arr[j++] = arr[i]; arr.length = j; }
+
+class Game {
+  constructor(def, equipId, skinId, hooks) {
+    this.def = def; this.hooks = hooks || {};
+    this.W = def.map[0].length; this.H = def.map.length;
+    this.tiles = []; this.dark = [];
+    this.survivors = []; this.bombs = []; this.packs = []; this.pylons = [];
+    this.monsters = []; this.boss = null; this.threats = [];
+    this.particles = []; this.effects = []; this.floaters = [];
+    this.time = 0; this.turn = 0; this.shake = 0;
+    this.state = 'play'; this.paused = false; this.aim = null;
+    this.flashlight = false; this.cloak = 0;
+    this.zoom = false; this.zoomTarget = 1; this.zoomK = 1; this.panX = 0; this.panY = 0; // view state only
+    this.visStamp = 0; // bumped whenever line-of-sight changes, so the renderer can cache the darkness layer
+    this.stats = { livesLost: 0, equipUses: 0, rescued: 0, scanBombs: 0, evades: 0, hops: 0 };
+    const eq = EQUIPMENT[equipId];
+    this.equip = { id: equipId, def: eq, charges: eq.charges, skin: skinId || 'base' };
+    this.equipColor = skinId && skinId !== 'base' ? SKINS[skinId].color : eq.color;
+    this.p = { x: 0, y: 0, lives: TUNING.lives, face: [1, 0], rx: 0, ry: 0, anim: null, hurtT: 0, hop: 0 };
+    this.parse(def);
+    this.deco = this.makeDeco();
+    this.computeVisibility();
+  }
+
+  // ------------------------------------------------ setup
+  parse(def) {
+    for (let y = 0; y < this.H; y++) {
+      this.tiles.push([]); this.dark.push([]);
+      for (let x = 0; x < this.W; x++) {
+        const ch = def.map[y][x];
+        let t = T_FLOOR;
+        if (ch === '#') t = T_WALL; else if (ch === '=') t = T_RUBBLE; else if (ch === 'C') t = T_COVER;
+        else if (ch === 'x') t = T_HAZARD; else if (ch === 'O') t = T_BOSS;
+        this.tiles[y].push(t); this.dark[y].push(false);
+        if (ch === 'P') { this.p.x = x; this.p.y = y; }
+        if (ch === 'S') this.survivors.push({ x, y, caged: false, rescued: false, ph: Math.random() * 6 });
+        if (ch === 'k') this.survivors.push({ x, y, caged: true, rescued: false, ph: Math.random() * 6 });
+        if (ch === '+') this.packs.push({ x, y });
+        if (ch === 'B') this.bombs.push({ x, y, hidden: false, revealed: true, armed: false, pending: false });
+        if (ch === 'h') this.bombs.push({ x, y, hidden: true, revealed: false, armed: false, pending: false });
+        if (ch === 'Y') this.pylons.push({ x, y, on: false });
+      }
+    }
+    for (const [x0, y0, x1, y1] of def.dark || []) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.dark[y] && x >= 0 && x < this.W) this.dark[y][x] = true;
+    this.hasDark = (def.dark || []).length > 0;
+    for (const m of def.monsters || []) {
+      const st = MONSTER_STATS[m.t];
+      this.monsters.push({ t: m.t, x: m.path[0][0], y: m.path[0][1], path: m.path, idx: 1 % m.path.length, r: st.r,
+        state: 'idle', cool: 0, reveal: 0, rx: m.path[0][0], ry: m.path[0][1], atk: 0, ph: Math.random() * 6 });
+    }
+    if (def.boss) {
+      let sx = 0, sy = 0, c = 0;
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) if (this.tiles[y][x] === T_BOSS) { sx += x; sy += y; c++; }
+      const cfg = def.bossCfg || { interval: 5, patterns: ['cross', 'ring', 'target', 'outer'] };
+      // first strike gets extra lead time so the player can read the arena first
+      this.boss = { cx: Math.round(sx / c), cy: Math.round(sy / c), interval: cfg.interval, counter: cfg.interval + 3,
+        patterns: cfg.patterns, pi: 0, down: false, name: def.name, hitT: 0 };
+    }
+    this.p.rx = this.p.x; this.p.ry = this.p.y;
+    this.totalSurvivors = this.survivors.length;
+  }
+
+  makeDeco() {
+    const rnd = mulberry32((this.def.n || 1) * 31 + 5);
+    const d = [];
+    for (let y = 0; y < this.H; y++) { d.push([]); for (let x = 0; x < this.W; x++) d[y].push({ a: rnd(), b: rnd(), c: rnd(), d: rnd() }); }
+    return d;
+  }
+
+  // ------------------------------------------------ queries
+  inB(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
+  tile(x, y) { return this.inB(x, y) ? this.tiles[y][x] : T_WALL; }
+  monsterAt(x, y) { return this.monsters.find(m => m.x === x && m.y === y); }
+  survivorAt(x, y) { return this.survivors.find(s => !s.rescued && s.x === x && s.y === y); }
+  bombAt(x, y) { return this.bombs.find(b => b.x === x && b.y === y); }
+  pylonAt(x, y) { return this.pylons.find(p => p.x === x && p.y === y); }
+  isOpenTile(x, y) { const t = this.tile(x, y); return t === T_FLOOR || t === T_HAZARD; }
+  canStand(x, y) { return this.isOpenTile(x, y) && !this.monsterAt(x, y) && !this.survivorAt(x, y); }
+  besideCover(x, y) {
+    return DIR4.some(([dx, dy]) => { const t = this.tile(x + dx, y + dy); return t === T_COVER || t === T_BARRIER; });
+  }
+  get hidden() { return this.besideCover(this.p.x, this.p.y); }
+  isDark(x, y) { return this.inB(x, y) && this.dark[y][x]; }
+  seen(x, y) { return !this.isDark(x, y) || (this.lit && this.lit[y][x] > 0.35); }
+  survivorsLeft() { return this.survivors.filter(s => !s.rescued).length; }
+  threatFor(ref) { return this.threats.find(t => t.ref === ref); }
+
+  losClear(x0, y0, x1, y1) {
+    let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    let x = x0, y = y0;
+    while (!(x === x1 && y === y1)) {
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x += sx; }
+      if (e2 <= dx) { err += dx; y += sy; }
+      if (x === x1 && y === y1) break;
+      if (this.tile(x, y) === T_WALL) return false;
+    }
+    return true;
+  }
+
+  computeVisibility() {
+    const lit = []; const p = this.p;
+    const [fx, fy] = p.face;
+    for (let y = 0; y < this.H; y++) {
+      lit.push([]);
+      for (let x = 0; x < this.W; x++) {
+        let v = 0;
+        if (!this.dark[y][x]) v = 1;
+        else {
+          const c = cheb(x, y, p.x, p.y);
+          if (c === 0) v = 0.9; else if (c === 1) v = 0.6;
+          if (this.flashlight) {
+            const dx = x - p.x, dy = y - p.y, dist = Math.hypot(dx, dy);
+            if (dist > 0 && dist <= TUNING.flashlightRange + 0.3) {
+              const cos = (dx * fx + dy * fy) / dist;
+              if (cos >= 0.80 && this.losClear(p.x, p.y, x, y)) v = Math.max(v, 1 - (dist / (TUNING.flashlightRange + 1)) * 0.35);
+            }
+          }
+        }
+        lit[y].push(v);
+      }
+    }
+    this.lit = lit;
+    this.visStamp++;
+  }
+
+  detectRadius(m) {
+    let r = m.r;
+    if (this.flashlight && this.isDark(this.p.x, this.p.y)) r += TUNING.flashlightDetectBonus;
+    return r;
+  }
+  monsterVisible(m) { return m.reveal > 0 || m.state === 'alert' || this.seen(m.x, m.y); }
+
+  // ------------------------------------------------ danger zones & escape pathfinding
+  monsterZone(m) {
+    const z = new Set(), r = this.detectRadius(m);
+    for (let y = Math.floor(m.y - r); y <= Math.ceil(m.y + r); y++) for (let x = Math.floor(m.x - r); x <= Math.ceil(m.x + r); x++) {
+      if (!this.inB(x, y) || euc(x, y, m.x, m.y) > r + 0.01) continue;
+      const t = this.tile(x, y); if (t === T_WALL || t === T_BOSS) continue;
+      z.add(K(x, y));
+    }
+    return z;
+  }
+  bombZone(b, r = 1) {
+    const z = new Set();
+    for (let y = b.y - r; y <= b.y + r; y++) for (let x = b.x - r; x <= b.x + r; x++) {
+      const t = this.tile(x, y); if (t === T_WALL || t === T_BOSS) continue;
+      z.add(K(x, y));
+    }
+    return z;
+  }
+  // Shortest number of real moves (grid BFS around walls, rubble, cover, monsters and live cables)
+  // from the player to any tile where isSafe(x, y) holds. Infinity when no route exists.
+  escapeDist(isSafe, fromX = this.p.x, fromY = this.p.y) {
+    if (isSafe(fromX, fromY)) return 0;
+    const seen = new Set([K(fromX, fromY)]); let frontier = [[fromX, fromY]];
+    for (let d = 1; frontier.length && d < 60; d++) {
+      const next = [];
+      for (const [x, y] of frontier) for (const [dx, dy] of DIR4) {
+        const nx = x + dx, ny = y + dy, k = K(nx, ny);
+        if (seen.has(k)) continue; seen.add(k);
+        if (!this.isOpenTile(nx, ny) || this.tile(nx, ny) === T_HAZARD || this.monsterAt(nx, ny)) continue;
+        const s = this.survivorAt(nx, ny); if (s && s.caged) continue;
+        if (isSafe(nx, ny)) return d;
+        next.push([nx, ny]);
+      }
+      frontier = next;
+    }
+    return Infinity;
+  }
+  monsterSafeFn(m, zone) {
+    return (x, y) => !zone.has(K(x, y)) || (m.t === 'skitter' && (this.besideCover(x, y) || this.cloak > 0));
+  }
+  coverSafeFn(zone) { return (x, y) => !zone.has(K(x, y)) || this.besideCover(x, y); }
+  monsterSees(m, zone) {
+    if (!zone.has(K(this.p.x, this.p.y))) return false;
+    if (m.t === 'skitter' && (this.hidden || this.cloak > 0)) return false;
+    return true;
+  }
+  minEscapeLeft() {
+    const ts = this.threats.filter(t => t.kind !== 'boss');
+    return ts.length ? Math.min(...ts.map(t => t.left)) : null;
+  }
+
+  // ------------------------------------------------ messaging
+  toast(msg, kind) { if (this.hooks.toast) this.hooks.toast(msg, kind); }
+  float(x, y, text, color) { this.floaters.push({ x, y, text, color, t: 0 }); }
+  event(name, amount = 1) { if (this.hooks.event) this.hooks.event(name, amount); }
+
+  // ------------------------------------------------ lives
+  loseLife(cause) {
+    if (this.state !== 'play') return;
+    this.p.lives = Math.max(0, this.p.lives - 1); this.stats.livesLost++;
+    this.p.hurtT = 0.5; this.shake = Math.max(this.shake, 0.35);
+    this.float(this.p.x, this.p.y, '-1 ♥', '#ff5a5a'); SFX.hurt();
+    if (this.p.lives <= 0) this.lose(cause);
+    else this.toast(`${cause} ${this.p.lives} ${this.p.lives === 1 ? 'life' : 'lives'} left.`, 'danger');
+  }
+  instantDeath(cause) {
+    if (this.state !== 'play') return;
+    this.stats.livesLost += this.p.lives; this.p.lives = 0; this.p.hurtT = 0.8; this.shake = 0.9; SFX.hurt();
+    this.lose(cause);
+  }
+
+  toggleFlashlight() {
+    if (this.state !== 'play' || this.paused) return;
+    this.flashlight = !this.flashlight; SFX.click();
+    this.computeVisibility();
+    if (this.flashlight && this.hasDark && !this._lightTipShown) { this._lightTipShown = true; this.toast('Flashlight on — in the dark, monsters detect you 1 tile further.'); }
+  }
+  // Camera zoom is view-only. zoomTarget eases in update(); `zoom` stays a simple on/off flag for the HUD.
+  toggleZoom() { this.setZoom(this.zoom ? 1 : 1.6); SFX.click(); }
+  setZoom(z) {
+    this.zoomTarget = Math.max(1, Math.min(2.2, z));
+    this.zoom = this.zoomTarget > 1.05;
+    if (!this.zoom) { this.panX = 0; this.panY = 0; }
+  }
+
+  // ------------------------------------------------ player actions
+  tryMove(dx, dy) {
+    if (this.state !== 'play' || this.paused) return;
+    this.finishAnim();
+    if (this.state !== 'play') return;
+    if (this.aim) { this.aimDirection(dx, dy); return; }
+    this.p.face = [dx, dy];
+    const nx = this.p.x + dx, ny = this.p.y + dy;
+    const s = this.survivorAt(nx, ny);
+    if (s) {
+      if (s.caged) { this.toast('Containment locked — activate every pylon to open it.'); this.computeVisibility(); return; }
+      this.rescue(s); this.movePlayer(nx, ny, 0.12); this.afterEnter(); this.worldStep(); return;
+    }
+    if (!this.canStand(nx, ny)) {
+      const m = this.monsterAt(nx, ny);
+      SFX.bump(); this.p.anim = { fx: this.p.x, fy: this.p.y, tx: this.p.x + dx * 0.18, ty: this.p.y + dy * 0.18, t: 0, dur: 0.12, bump: true };
+      if (m) this.toast(MONSTER_STATS[m.t].name + ' blocks the way.');
+      this.computeVisibility(); return;
+    }
+    this.movePlayer(nx, ny, 0.12); SFX.step();
+    this.afterEnter();
+    this.worldStep();
+  }
+
+  // Hold position for one turn. Counts as a step for every escape counter.
+  waitTurn() {
+    if (this.state !== 'play' || this.paused) return;
+    this.finishAnim();
+    if (this.state !== 'play') return;
+    if (this.aim) { this.aim = null; return; }
+    SFX.click(); this.float(this.p.x, this.p.y, 'wait', '#cfd6e6');
+    this.worldStep();
+  }
+
+  // A new input never waits on an animation: snap the current one to its end (and resolve a pending landing).
+  finishAnim() {
+    const p = this.p;
+    if (!p.anim) return;
+    p.anim = null; p.rx = p.x; p.ry = p.y; p.hop = 0;
+    if (this.afterEnterLater) { this.afterEnterLater = false; this.afterEnter(); this.worldStep(); }
+  }
+
+  movePlayer(x, y, dur, arc = 0) {
+    this.p.anim = { fx: this.p.rx, fy: this.p.ry, tx: x, ty: y, t: 0, dur, arc };
+    this.p.x = x; this.p.y = y;
+  }
+
+  rescue(s) {
+    s.rescued = true; this.stats.rescued++; SFX.rescue();
+    this.effects.push({ type: 'beam', x: s.x, y: s.y, t: 0, dur: 0.9 });
+    this.float(s.x, s.y, 'RESCUED', '#7dfcff');
+    this.event('rescue');
+  }
+
+  afterEnter() {
+    const { x, y } = this.p;
+    const pk = this.packs.findIndex(k => k.x === x && k.y === y);
+    if (pk >= 0) {
+      if (this.p.lives < TUNING.maxLives) { this.packs.splice(pk, 1); this.p.lives++; SFX.heal(); this.float(x, y, '+1 ♥', '#5dff9a'); }
+      else this.toast('Lives are full (3/3) — the extra life stays here for later.');
+    }
+    const py = this.pylonAt(x, y);
+    if (py && !py.on && this.boss && !this.boss.down) {
+      py.on = true; SFX.pylon(); this.effects.push({ type: 'ring', x, y, t: 0, dur: 0.8, color: '#7dffb0' });
+      const left = this.pylons.filter(p => !p.on).length;
+      if (left === 0) this.bossDown(); else this.toast(`Pylon online — ${left} to go.`);
+    }
+    const b = this.bombAt(x, y);
+    if (b && b.hidden && !b.armed) b.pending = true; // resolved into an escape countdown in detectThreats()
+    if (this.tile(x, y) === T_HAZARD) {
+      this.effects.push({ type: 'zap', x, y, t: 0, dur: 0.4 });
+      this.loseLife('Exposed cables!');
+    }
+  }
+
+  // One turn of the world. Order: monsters move -> existing escape counters tick -> new hazards trigger -> boss.
+  worldStep() {
+    if (this.state !== 'play') return;
+    this.turn++;
+    if (this.cloak > 0) this.cloak--;
+    for (const m of this.monsters) {
+      if (m.reveal > 0) m.reveal--;
+      if (m.cool > 0) m.cool--;
+      if (this.threatFor(m)) continue; // an alerted monster holds its position
+      this.stepMonster(m);
+    }
+    this.resolveThreats();
+    if (this.state === 'play') this.detectThreats();
+    if (this.state === 'play' && this.boss && !this.boss.down && !this.threats.some(t => t.kind === 'boss')) {
+      this.boss.counter--;
+      if (this.boss.counter <= 0) this.bossTelegraph();
+    }
+    this.computeVisibility();
+    this.checkWin();
+  }
+
+  // Tick every active escape counter. A counter only goes down on a turn where you are still in danger,
+  // and reaching safety ends it — so stepping back and forth can never buy extra steps.
+  resolveThreats() {
+    for (const t of this.threats.slice()) {
+      if (this.state !== 'play') return;
+      const px = this.p.x, py = this.p.y;
+      if (t.kind === 'monster') {
+        const m = t.ref;
+        if (!this.monsterSees(m, t.zone)) {
+          this.removeThreat(t); m.state = 'idle'; this.stats.evades++; this.event('evade');
+          this.float(m.x, m.y, 'lost you', '#cfd6e6'); continue;
+        }
+        t.left--;
+        if (t.left <= 0) { this.removeThreat(t); this.monsterAttack(m); }
+      } else if (t.kind === 'bomb') {
+        const b = t.ref, safe = this.coverSafeFn(t.zone)(px, py);
+        if (safe) {
+          this.removeThreat(t);
+          if (b.hidden) this.explode(b, false); // hidden bombs still go off — harmlessly, you got clear
+          else { b.armed = false; this.float(b.x, b.y, 'reset', '#ffd34d'); }
+          this.stats.evades++; this.event('evade'); continue;
+        }
+        t.left--;
+        if (t.left <= 0) { this.removeThreat(t); this.explode(b, true); }
+      } else if (t.kind === 'boss') {
+        t.left--;
+        if (t.left <= 0) { this.removeThreat(t); this.bossStrike(t); }
+      }
+    }
+  }
+  removeThreat(t) { const i = this.threats.indexOf(t); if (i >= 0) this.threats.splice(i, 1); }
+
+  detectThreats() {
+    const px = this.p.x, py = this.p.y;
+    for (const m of this.monsters) {
+      if (this.threatFor(m) || m.cool > 0) continue;
+      const zone = this.monsterZone(m);
+      if (!this.monsterSees(m, zone)) continue;
+      const d = this.escapeDist(this.monsterSafeFn(m, zone));
+      const left = Number.isFinite(d) ? Math.max(1, d) : 1;
+      m.state = 'alert';
+      this.threats.push({ kind: 'monster', ref: m, zone, left, total: left });
+      SFX.alert();
+      this.toast(`${MONSTER_STATS[m.t].name} spotted you! You have exactly ${left} step${left > 1 ? 's' : ''} to get out of its zone${m.t === 'skitter' ? ' or beside cover' : ''}.`, 'danger');
+    }
+    for (const b of this.bombs.slice()) {
+      if (this.threatFor(b)) continue;
+      if (!b.hidden) {
+        const zone = this.bombZone(b);
+        if (!zone.has(K(px, py)) || this.hidden) continue;
+        const d = this.escapeDist(this.coverSafeFn(zone));
+        const left = Number.isFinite(d) ? Math.max(1, d) : 1;
+        b.armed = true; this.threats.push({ kind: 'bomb', ref: b, zone, left, total: left });
+        SFX.alert(); this.toast(`Bomb armed! ${left} step${left > 1 ? 's' : ''} to leave the blast zone — the shortest way out.`, 'danger');
+      } else if (b.pending) {
+        b.pending = false; b.revealed = true;
+        let zone = this.bombZone(b), d = this.escapeDist(this.coverSafeFn(zone));
+        if (!Number.isFinite(d)) { zone = this.bombZone(b, 0); d = this.escapeDist(this.coverSafeFn(zone)); } // shrink blast if boxed in
+        if (!Number.isFinite(d)) { this.bombs.splice(this.bombs.indexOf(b), 1); this.toast('A hidden bomb clicked… it was a dud.'); continue; }
+        if (d === 0) { this.explode(b, false); continue; }
+        const left = d + TUNING.hiddenBombSlack;
+        b.armed = true; this.threats.push({ kind: 'bomb', ref: b, zone, left, total: left });
+        SFX.alert(); this.toast(`HIDDEN BOMB! ${left} steps to get clear of the 3×3 blast (needs ${d}).`, 'danger');
+      }
+    }
+  }
+
+  stepMonster(m) {
+    let [tx, ty] = m.path[m.idx];
+    if (m.x === tx && m.y === ty) { m.idx = (m.idx + 1) % m.path.length; [tx, ty] = m.path[m.idx]; }
+    const dx = sign(tx - m.x), dy = sign(ty - m.y);
+    const tries = Math.abs(tx - m.x) >= Math.abs(ty - m.y) ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]];
+    for (const [ax, ay] of tries) {
+      if (!ax && !ay) continue;
+      const nx = m.x + ax, ny = m.y + ay;
+      if (!this.isOpenTile(nx, ny) || this.monsterAt(nx, ny) || this.survivorAt(nx, ny) || (nx === this.p.x && ny === this.p.y)) continue;
+      m.x = nx; m.y = ny; return;
+    }
+  }
+
+  // ------------------------------------------------ equipment
+  pressEquip() {
+    if (this.state !== 'play' || this.paused) return;
+    this.finishAnim();
+    if (this.state !== 'play') return;
+    const e = this.equip;
+    if (this.aim) {
+      const c = this.aim.cursor;
+      if (c && this.aim.targets.some(t => t.x === c.x && t.y === c.y)) this.aimConfirm(c.x, c.y);
+      else this.aim = null;
+      return;
+    }
+    if (e.charges <= 0) { this.toast(`${e.def.name} is out of charges.`); return; }
+    if (e.id === 'scanner') return this.doScan();
+    if (e.id === 'cloak') return this.doCloak();
+    this.openAim();
+  }
+
+  openAim() {
+    const e = this.equip, p = this.p, targets = [];
+    if (e.id === 'spring') {
+      for (const [dx, dy] of DIR4) {
+        for (let dist = 1; dist <= e.def.maxJump; dist++) {
+          const x = p.x + dx * dist, y = p.y + dy * dist, t = this.tile(x, y);
+          if (t === T_WALL || t === T_BOSS) break; // tall obstacles stop a jump
+          if (dist >= e.def.minJump && this.canStand(x, y)) targets.push({ x, y, dx, dy, dist });
+        }
+      }
+    } else if (e.id === 'disc') {
+      const R = e.def.range, r = Math.ceil(R);
+      for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) {
+        if ((x === p.x && y === p.y) || euc(x, y, p.x, p.y) > R + 0.01) continue;
+        if (this.canStand(x, y)) targets.push({ x, y });
+      }
+    } else if (e.id === 'shield') {
+      for (const [dx, dy] of DIR4) {
+        const x = p.x + dx, y = p.y + dy;
+        if (this.tile(x, y) === T_FLOOR && !this.monsterAt(x, y) && !this.survivorAt(x, y) && !this.bombAt(x, y) && !this.pylonAt(x, y) && !this.packs.some(k => k.x === x && k.y === y))
+          targets.push({ x, y, dx, dy });
+      }
+    }
+    if (!targets.length) { this.toast('No valid target from here.'); return; }
+    // default cursor: the furthest target straight ahead (spring) / nearest ahead (others)
+    const [fx, fy] = p.face;
+    const ahead = targets.filter(t => (t.x - p.x) * fx + (t.y - p.y) * fy > 0);
+    let cursor = ahead.length ? ahead.reduce((a, b) => {
+      const score = t => (e.id === 'spring' ? 1 : -1) * ((t.x - p.x) * fx + (t.y - p.y) * fy) - 2 * Math.abs((t.x - p.x) * fy + (t.y - p.y) * fx);
+      return score(b) > score(a) ? b : a;
+    }) : targets[0];
+    this.aim = { type: e.id, targets, cursor: { x: cursor.x, y: cursor.y } };
+    this.toast(e.id === 'spring' ? 'Tap a green tile to jump there (or D-pad to pick, equipment button to confirm).'
+      : e.id === 'disc' ? 'Tap any highlighted tile to warp there — walls don\'t matter.' : 'Tap where to project the barrier.');
+  }
+
+  // D-pad while aiming: move the cursor to the best target in that direction
+  aimDirection(dx, dy) {
+    const a = this.aim, c = a.cursor;
+    let best = null, bs = Infinity;
+    for (const t of a.targets) {
+      const fwd = (t.x - c.x) * dx + (t.y - c.y) * dy;
+      if (fwd <= 0) continue;
+      const lat = Math.abs((t.x - c.x) * dy + (t.y - c.y) * dx);
+      const s = fwd + 2 * lat;
+      if (s < bs) { bs = s; best = t; }
+    }
+    if (best) { a.cursor = { x: best.x, y: best.y }; SFX.click(); } else SFX.bump();
+  }
+
+  aimTap(x, y) {
+    if (this.aim.targets.some(t => t.x === x && t.y === y)) this.aimConfirm(x, y);
+    else this.aim = null;
+  }
+
+  aimConfirm(x, y) {
+    const e = this.equip, p = this.p;
+    const type = this.aim.type; this.aim = null;
+    e.charges--; this.stats.equipUses++; this.event('equip');
+    if (type === 'spring') {
+      const dx = sign(x - p.x), dy = sign(y - p.y), dist = Math.abs(x - p.x) + Math.abs(y - p.y);
+      const bombZones = this.bombs.filter(b => !b.hidden).map(b => this.bombZone(b));
+      let hopped = false;
+      for (let i = 1; i < dist; i++) {
+        const mx = p.x + dx * i, my = p.y + dy * i, t = this.tile(mx, my);
+        if (this.bombAt(mx, my) || t === T_HAZARD || this.monsterAt(mx, my) || t === T_RUBBLE || t === T_COVER || bombZones.some(z => z.has(K(mx, my)))) hopped = true;
+      }
+      if (hopped) { this.stats.hops++; this.event('hop'); }
+      p.face = [dx, dy];
+      SFX.jump(); this.movePlayer(x, y, 0.2 + dist * 0.06, 0.5 + dist * 0.15);
+      this.afterEnterLater = true;
+    } else if (type === 'disc') {
+      this.effects.push({ type: 'ring', x: p.x, y: p.y, t: 0, dur: 0.5, color: this.equipColor });
+      this.effects.push({ type: 'throw', fx: p.x, fy: p.y, x, y, t: 0, dur: 0.2 });
+      SFX.warp();
+      p.x = x; p.y = y; p.rx = x; p.ry = y; p.anim = null;
+      this.effects.push({ type: 'ring', x, y, t: 0, dur: 0.5, color: this.equipColor });
+      this.afterEnter(); this.worldStep();
+    } else if (type === 'shield') {
+      this.tiles[y][x] = T_BARRIER; SFX.pylon();
+      this.effects.push({ type: 'ring', x, y, t: 0, dur: 0.6, color: this.equipColor });
+      this.worldStep();
+    }
+  }
+
+  doScan() {
+    const e = this.equip, p = this.p, R = e.def.range;
+    e.charges--; this.stats.equipUses++; this.event('equip'); SFX.scan();
+    this.effects.push({ type: 'scan', x: p.x, y: p.y, t: 0, dur: 1.0, r: R });
+    let found = 0;
+    for (const b of this.bombs) if (b.hidden && !b.revealed && euc(b.x, b.y, p.x, p.y) <= R + 0.01) { b.revealed = true; found++; }
+    let mons = 0;
+    for (const m of this.monsters) if (euc(m.x, m.y, p.x, p.y) <= R + 0.01) { m.reveal = 10; mons++; }
+    this.stats.scanBombs += found; if (found) this.event('scanBomb', found);
+    this.toast(`Scan: ${found} hidden bomb${found !== 1 ? 's' : ''} revealed, ${mons} monster${mons !== 1 ? 's' : ''} in range.`);
+  }
+
+  doCloak() {
+    const e = this.equip; e.charges--; this.stats.equipUses++; this.event('equip');
+    this.cloak = 6; SFX.warp(); this.toast('Phase Cloak active for 6 moves — Skitters can\'t see you.');
+  }
+
+  // ------------------------------------------------ hazards
+  explode(b, hits) {
+    const i = this.bombs.indexOf(b); if (i >= 0) this.bombs.splice(i, 1);
+    SFX.boom(); this.shake = Math.max(this.shake, 0.5);
+    this.effects.push({ type: 'boom', x: b.x, y: b.y, t: 0, dur: 0.7 });
+    for (let j = 0; j < 40; j++) {
+      const a = Math.random() * Math.PI * 2, s = 1.5 + Math.random() * 4;
+      this.particles.push({ x: b.x + 0.5, y: b.y + 0.5, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.4 + Math.random() * 0.5, t: 0,
+        c: ['#ffb347', '#ff6a2b', '#ffe08a', '#6b6b6b'][j % 4], s: 2 + Math.random() * 4 });
+    }
+    if (hits) this.loseLife(b.hidden ? 'Caught by a hidden bomb!' : 'Caught in a bomb blast!');
+  }
+
+  bossPatternTiles(pat) {
+    const B = this.boss, p = this.p, tiles = new Set();
+    for (let y = 1; y < this.H - 1; y++) for (let x = 1; x < this.W - 1; x++) {
+      const t = this.tile(x, y); if (t === T_WALL || t === T_BOSS) continue;
+      const c = cheb(x, y, B.cx, B.cy); let hit = false;
+      if (pat === 'cross') hit = Math.abs(x - B.cx) <= 1 || Math.abs(y - B.cy) <= 1;
+      else if (pat === 'ring') hit = c >= 2 && c <= 3;
+      else if (pat === 'outer') hit = c >= 5;
+      else if (pat === 'target') hit = (Math.abs(x - p.x) <= 1 && Math.abs(y - p.y) <= 1) || (x === p.x && Math.abs(y - p.y) <= 3) || (y === p.y && Math.abs(x - p.x) <= 3);
+      else if (pat === 'checker') hit = (x + y + B.pi) % 2 === 0;
+      else if (pat === 'lines') hit = (x + B.pi) % 3 === 0 || (y + B.pi) % 4 === 0;
+      if (hit) tiles.add(K(x, y));
+    }
+    return tiles;
+  }
+
+  bossTelegraph() {
+    const B = this.boss;
+    // pick the next pattern that leaves the player a real route to safety
+    for (let tries = 0; tries < B.patterns.length; tries++) {
+      const pat = B.patterns[B.pi % B.patterns.length]; B.pi++;
+      const zone = this.bossPatternTiles(pat);
+      const d = this.escapeDist(this.coverSafeFn(zone));
+      if (!Number.isFinite(d)) continue;
+      const left = d + TUNING.bossSlack;
+      this.threats.push({ kind: 'boss', ref: B, zone, left, total: left, pat });
+      SFX.alert();
+      this.toast(`${B.name} raises its fist — ONE hit kills! It lands in ${left} step${left > 1 ? 's' : ''}: be off the red tiles or beside cover.`, 'danger');
+      return;
+    }
+    B.counter = B.interval;
+  }
+
+  bossStrike(t) {
+    const B = this.boss; B.counter = B.interval; B.hitT = 0.5;
+    SFX.boom(); this.shake = 0.7;
+    // giant fists slam down across the zone
+    const keys = [...t.zone];
+    for (let i = 0; i < keys.length; i += 3) { const [x, y] = keys[i].split(',').map(Number); this.effects.push({ type: 'fist', x, y, t: 0, dur: 0.6 }); }
+    if (t.zone.has(K(this.p.x, this.p.y)) && !this.hidden) this.instantDeath(`${B.name}'s fist crushed you.`);
+    else this.float(this.p.x, this.p.y, 'DODGED', '#7dffb0');
+  }
+
+  bossDown() {
+    const B = this.boss; B.down = true; SFX.win(); this.shake = 0.8;
+    this.threats = this.threats.filter(t => t.kind !== 'boss');
+    for (const s of this.survivors) s.caged = false;
+    this.effects.push({ type: 'boom', x: B.cx, y: B.cy, t: 0, dur: 1.2, big: true });
+    this.toast(`${B.name} overloaded! Containment open — rescue the survivors.`, 'good');
+  }
+
+  monsterAttack(m) {
+    m.state = 'idle'; m.cool = TUNING.monsterCooldown; m.atk = 0.4; SFX.boom();
+    this.effects.push({ type: 'claw', x: this.p.x, y: this.p.y, t: 0, dur: 0.35 });
+    if (this.hidden) {
+      // only a Brute can still be attacking a player beside cover: you're safe, the cover isn't
+      let best = null, bd = 99;
+      for (const [dx, dy] of DIR4) {
+        const x = this.p.x + dx, y = this.p.y + dy, t = this.tile(x, y);
+        if (t === T_COVER || t === T_BARRIER) { const d = euc(x, y, m.x, m.y); if (d < bd) { bd = d; best = [x, y]; } }
+      }
+      if (best) { this.tiles[best[1]][best[0]] = T_RUBBLE; this.effects.push({ type: 'boom', x: best[0], y: best[1], t: 0, dur: 0.5 }); this.toast('The Brute smashed your cover! Move before it strikes again.', 'danger'); }
+      this.float(this.p.x, this.p.y, 'SAFE', '#2ee6c9');
+      return;
+    }
+    this.loseLife(`A ${MONSTER_STATS[m.t].name} got you!`);
+  }
+
+  // ------------------------------------------------ outcome
+  checkWin() {
+    if (this.state === 'play' && this.survivorsLeft() === 0) {
+      this.state = 'won'; this.threats = []; this.aim = null;
+      setTimeout(() => { SFX.win(); this.hooks.onWin && this.hooks.onWin(this.stats); }, 900);
+    }
+  }
+  lose(reason) {
+    if (this.state !== 'play') return;
+    this.state = 'dead'; this.aim = null;
+    setTimeout(() => { SFX.lose(); this.hooks.onLose && this.hooks.onLose(reason); }, 1000);
+  }
+
+  // ------------------------------------------------ animation only (no game rules run in real time)
+  update(dt) {
+    if (this.paused) return;
+    this.time += dt;
+    const p = this.p;
+    if (p.anim) {
+      const a = p.anim; a.t += dt;
+      const k = Math.min(1, a.t / a.dur);
+      if (a.bump) { const kk = k < 0.5 ? k * 2 : (1 - k) * 2; p.rx = a.fx + (a.tx - a.fx) * kk; p.ry = a.fy + (a.ty - a.fy) * kk; }
+      else { const e = a.arc ? k : 1 - Math.pow(1 - k, 3); p.rx = a.fx + (a.tx - a.fx) * e; p.ry = a.fy + (a.ty - a.fy) * e; p.hop = a.arc ? Math.sin(k * Math.PI) * a.arc : 0; }
+      if (k >= 1) this.finishAnim();
+    }
+    if (p.hurtT > 0) p.hurtT -= dt;
+    if (this.shake > 0) this.shake -= dt;
+    if (this.boss && this.boss.hitT > 0) this.boss.hitT -= dt;
+    for (const m of this.monsters) {
+      if (m.atk > 0) m.atk -= dt;
+      m.rx += (m.x - m.rx) * Math.min(1, dt * 12); m.ry += (m.y - m.ry) * Math.min(1, dt * 12);
+    }
+    for (const q of this.particles) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.92; q.vy *= 0.92; }
+    compactInPlace(this.particles, q => q.t < q.life);
+    for (const e of this.effects) e.t += dt;
+    compactInPlace(this.effects, e => e.t < e.dur);
+    for (const f of this.floaters) f.t += dt;
+    compactInPlace(this.floaters, f => f.t < 1.1);
+    // camera zoom eases toward its target (purely visual)
+    this.zoomK = damp(this.zoomK, this.zoomTarget, 10, dt);
+  }
+
+  // ------------------------------------------------ input from canvas taps
+  tapTile(x, y) {
+    if (this.state !== 'play' || this.paused) return;
+    this.finishAnim();
+    if (this.state !== 'play') return;
+    if (this.aim) { this.aimTap(x, y); return; }
+    const dx = x - this.p.x, dy = y - this.p.y;
+    if (Math.abs(dx) + Math.abs(dy) === 1) { this.tryMove(dx, dy); return; }
+    this.inspect(x, y);
+  }
+
+  inspect(x, y) {
+    if (!this.inB(x, y)) return;
+    if (x === this.p.x && y === this.p.y) { this.waitTurn(); return; }
+    const vis = this.seen(x, y);
+    const m = this.monsterAt(x, y);
+    if (m && this.monsterVisible(m)) { this.toast(MONSTER_STATS[m.t].info); return; }
+    if (this.boss && this.tile(x, y) === T_BOSS) { this.toast(this.boss.down ? `${this.boss.name} — offline.` : `${this.boss.name} — its fist strikes every ${this.boss.interval} moves and kills in one hit. Activate all pylons to overload it.`); return; }
+    const s = this.survivorAt(x, y);
+    if (s) { this.toast(s.caged ? 'Survivor in containment — overload the boss to free them.' : 'Survivor — walk into them to rescue.'); return; }
+    if (!vis) { this.toast('Too dark to see. Use your flashlight' + (this.equip.id === 'scanner' ? ' or Scanner.' : '.')); return; }
+    const b = this.bombAt(x, y);
+    if (b && (!b.hidden || b.revealed)) { this.toast(b.hidden ? 'Revealed hidden bomb — arms if you step on it.' : 'Visible bomb — arms when you enter its yellow 3×3 zone. You then get exactly the shortest number of steps out. Jump over the whole zone to pass.'); return; }
+    const py = this.pylonAt(x, y);
+    if (py) { this.toast(py.on ? 'Pylon online.' : 'Pylon — step on it to activate.'); return; }
+    if (this.packs.some(k => k.x === x && k.y === y)) { this.toast('Extra life — restores 1 life (max 3).'); return; }
+    const t = this.tile(x, y);
+    const msg = { [T_WALL]: 'Wall — blocks movement, light and jumps (the Teleport Disc can warp through it).', [T_RUBBLE]: 'Rubble — blocks movement but is NOT cover. Spring Shoes can jump it.',
+      [T_COVER]: 'Protective cover — stand beside it to be safe from hits and hidden from Skitters.', [T_BARRIER]: 'Holo Barrier — works like cover.',
+      [T_HAZARD]: 'Exposed cables — stepping here costs a life.', [T_FLOOR]: this.besideCover(x, y) ? 'Safe spot (beside cover).' : 'Floor.' }[t];
+    this.toast(msg);
+  }
+
+}
+
+</script>
+<script>
+/* ---- js/render.js ---- */
+// ============================================================
+// JUMPOVER — rendering: camera, tiles, entities, effects, overlays.
+// Drawing only: nothing in this file changes game state or rules.
+// ============================================================
+'use strict';
+
+// Display options set by the app shell (e.g. reduced screen shake for players who ask for less motion).
+const RENDER_OPTS = { shake: 1 };
+
+Object.assign(Game.prototype, {
+  layout(cw, ch) { this.cw = cw; this.ch = ch; },
+
+  // Camera. At zoom 1 the whole map is centred (outer wall rows may be half off-screen). When zoomed it
+  // follows the player, plus any drag-pan offset, clamped to the map. zoomK eases between the two,
+  // so zooming glides instead of snapping. View only: tiles, positions and rules are unaffected.
+  updateCamera() {
+    const cw = this.cw, ch = this.ch, zk = this.zoomK || 1;
+    const base = Math.min(cw / (this.W - 0.4), ch / (this.H - 0.9));
+    const ts = Math.max(8, Math.floor(base * zk));
+    this.ts = ts; this.wallH = Math.round(ts * 0.4);
+    const mw = ts * this.W, mh = ts * this.H;
+    const centreX = Math.floor((cw - mw) / 2), centreY = Math.floor((ch - mh) / 2 + this.wallH * 0.3);
+    if (zk < 1.001) { this.ox = centreX; this.oy = centreY; return; }
+    if (this._camPX !== this.p.x || this._camPY !== this.p.y) { this._camPX = this.p.x; this._camPY = this.p.y; this.panX = 0; this.panY = 0; } // a move re-centres on the player
+    const cx = (this.p.rx + 0.5) * ts - (this.panX || 0), cy = (this.p.ry + 0.5) * ts - (this.panY || 0);
+    const followX = mw <= cw ? centreX : Math.min(0, Math.max(cw - mw, cw / 2 - cx));
+    const followY = mh <= ch ? centreY : Math.min(this.wallH * 0.6, Math.max(ch - mh, ch / 2 - cy));
+    const t = Math.min(1, (zk - 1) / 0.6);
+    this.ox = Math.round(centreX + (followX - centreX) * t);
+    this.oy = Math.round(centreY + (followY - centreY) * t);
+  },
+  // Drag-to-pan while zoomed (offset in screen pixels, limited so the map can't leave the screen).
+  panBy(dx, dy) {
+    if (!this.zoom) return;
+    const lim = this.ts * Math.max(this.W, this.H);
+    this.panX = Math.max(-lim, Math.min(lim, (this.panX || 0) - dx));
+    this.panY = Math.max(-lim, Math.min(lim, (this.panY || 0) - dy));
+  },
+  // The idle (non-alerted) zone only changes when the monster moves or the flashlight radius changes,
+  // so the renderer reuses it instead of rebuilding a Set every frame. Rules always call monsterZone().
+  cachedMonsterZone(m) {
+    const key = m.x + ',' + m.y + ',' + this.detectRadius(m);
+    if (m._zoneKey !== key) { m._zoneKey = key; m._zone = this.monsterZone(m); }
+    return m._zone;
+  },
+  screenToTile(sx, sy) { return [Math.floor((sx - this.ox) / this.ts), Math.floor((sy - this.oy) / this.ts)]; },
+
+  render(ctx, cw, ch) {
+    this.layout(cw, ch); this.updateCamera();
+    ctx.save();
+    if (!this._bg || this._bgH !== ch) { // background gradient is rebuilt only when the height changes
+      this._bg = ctx.createLinearGradient(0, 0, 0, ch); this._bgH = ch;
+      this._bg.addColorStop(0, '#1a1f3a'); this._bg.addColorStop(0.6, '#2a2440'); this._bg.addColorStop(1, '#3a2a35');
+    }
+    ctx.fillStyle = this._bg; ctx.fillRect(0, 0, cw, ch);
+    const shakeK = RENDER_OPTS.shake;
+    if (this.shake > 0 && shakeK > 0) ctx.translate((Math.random() - 0.5) * 12 * this.shake * shakeK, (Math.random() - 0.5) * 12 * this.shake * shakeK);
+
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) this.drawFloor(ctx, x, y);
+    this.drawFloorMarkers(ctx);
+    for (let y = 0; y < this.H; y++) {
+      for (let x = 0; x < this.W; x++) this.drawBlock(ctx, x, y);
+      this.drawRowEntities(ctx, y);
+    }
+    if (this.boss) this.drawBoss(ctx);
+    if (this.hasDark) {
+      this.drawDarkness(ctx);
+      for (const s of this.survivors) if (!s.rescued && !this.seen(s.x, s.y)) { ctx.globalAlpha = 0.85; this.drawSurvivor(ctx, s); ctx.globalAlpha = 1; }
+    }
+    this.drawThreats(ctx);
+    this.drawEffects(ctx);
+    if (this.aim) this.drawAim(ctx);
+    this.drawEscapeBadge(ctx);
+    ctx.restore();
+  },
+
+  X(x) { return this.ox + x * this.ts; },
+  Y(y) { return this.oy + y * this.ts; },
+
+  drawFloor(ctx, x, y) {
+    const ts = this.ts, X = this.X(x), Y = this.Y(y), d = this.deco[y][x], t = this.tiles[y][x], T = this.time;
+    if (t === T_WALL && (y === this.H - 1 || this.tiles[y + 1][x] === T_WALL)) { ctx.fillStyle = '#141826'; ctx.fillRect(X, Y, ts, ts); return; }
+    const indoor = this.dark[y][x];
+    if (indoor) {
+      ctx.fillStyle = (x + y) % 2 ? '#4b4540' : '#544d46'; ctx.fillRect(X, Y, ts, ts);
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.strokeRect(X + 0.5, Y + 0.5, ts - 1, ts - 1);
+    } else {
+      const g = 52 + Math.floor(d.a * 8);
+      ctx.fillStyle = `rgb(${g - 8},${g - 2},${g + 12})`; ctx.fillRect(X, Y, ts, ts);
+      ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1; ctx.strokeRect(X + 0.5, Y + 0.5, ts - 1, ts - 1);
+      if (d.b < 0.07) { ctx.fillStyle = 'rgba(255,170,60,.55)'; ctx.fillRect(X + ts * 0.1, Y + ts * 0.42, ts * 0.8, ts * 0.16); }
+    }
+    if (d.c < 0.35) {
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.2; ctx.beginPath();
+      ctx.moveTo(X + ts * d.a, Y + ts * 0.1); ctx.lineTo(X + ts * (0.3 + d.d * 0.4), Y + ts * 0.5); ctx.lineTo(X + ts * d.b, Y + ts * 0.9); ctx.stroke();
+    }
+    if (d.d > 0.9 && !indoor) {
+      ctx.fillStyle = 'rgba(120,170,90,.5)';
+      for (let i = 0; i < 4; i++) ctx.fillRect(X + ts * (0.2 + i * 0.12), Y + ts * (0.7 - (i % 2) * 0.08), 2, ts * 0.12);
+    }
+    if (t === T_HAZARD) {
+      ctx.fillStyle = 'rgba(40,60,70,.9)'; ctx.beginPath(); ctx.ellipse(X + ts / 2, Y + ts / 2, ts * 0.45, ts * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = Math.max(2, ts * 0.07); ctx.beginPath();
+      ctx.moveTo(X + ts * 0.15, Y + ts * 0.6); ctx.bezierCurveTo(X + ts * 0.4, Y + ts * 0.2, X + ts * 0.6, Y + ts * 0.9, X + ts * 0.85, Y + ts * 0.4); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,211,77,.8)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(X + 3, Y + 3, ts - 6, ts - 6); ctx.setLineDash([]);
+      if (Math.sin(T * 9 + d.a * 20) > 0.4) {
+        ctx.strokeStyle = '#9ff6ff'; ctx.lineWidth = 2; ctx.beginPath();
+        const sx = X + ts * (0.3 + d.b * 0.4), sy = Y + ts * 0.45;
+        ctx.moveTo(sx, sy); ctx.lineTo(sx + ts * 0.12, sy - ts * 0.15); ctx.lineTo(sx + ts * 0.03, sy - ts * 0.2); ctx.lineTo(sx + ts * 0.17, sy - ts * 0.38); ctx.stroke();
+      }
+    }
+  },
+
+  drawFloorMarkers(ctx) {
+    const ts = this.ts, T = this.time;
+    // safe spots beside cover
+    for (let y = 1; y < this.H - 1; y++) for (let x = 1; x < this.W - 1; x++) {
+      if (!this.isOpenTile(x, y) || !this.besideCover(x, y) || !this.seen(x, y)) continue;
+      const X = this.X(x), Y = this.Y(y), k = ts * 0.2;
+      ctx.strokeStyle = 'rgba(46,230,201,.6)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(X + 3, Y + 3 + k); ctx.lineTo(X + 3, Y + 3); ctx.lineTo(X + 3 + k, Y + 3);
+      ctx.moveTo(X + ts - 3 - k, Y + 3); ctx.lineTo(X + ts - 3, Y + 3); ctx.lineTo(X + ts - 3, Y + 3 + k);
+      ctx.moveTo(X + 3, Y + ts - 3 - k); ctx.lineTo(X + 3, Y + ts - 3); ctx.lineTo(X + 3 + k, Y + ts - 3);
+      ctx.moveTo(X + ts - 3 - k, Y + ts - 3); ctx.lineTo(X + ts - 3, Y + ts - 3); ctx.lineTo(X + ts - 3, Y + ts - 3 - k);
+      ctx.stroke();
+    }
+    // monster zones
+    for (const m of this.monsters) {
+      if (!this.monsterVisible(m)) continue;
+      const th = this.threatFor(m), alert = !!th;
+      const zone = th ? th.zone : this.cachedMonsterZone(m);
+      ctx.fillStyle = alert ? `rgba(255,40,40,${0.28 + 0.1 * Math.sin(T * 8)})` : 'rgba(255,50,50,.16)';
+      for (const key of zone) { const [x, y] = key.split(',').map(Number); ctx.fillRect(this.X(x) + 1, this.Y(y) + 1, ts - 2, ts - 2); }
+      const cx = this.X(m.rx) + ts / 2, cy = this.Y(m.ry) + ts / 2, r = this.detectRadius(m);
+      ctx.strokeStyle = alert ? '#ff3030' : 'rgba(255,80,80,.85)'; ctx.lineWidth = alert ? 3 : 2;
+      ctx.setLineDash(alert ? [] : [7, 5]); ctx.lineDashOffset = -T * 12;
+      ctx.beginPath(); ctx.arc(cx, cy, (r + 0.5) * ts, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // bombs and their trigger zones
+    for (const b of this.bombs) {
+      const X = this.X(b.x), Y = this.Y(b.y), cx = X + ts / 2, cy = Y + ts / 2;
+      if (b.hidden && !b.revealed) continue;
+      if (!b.armed && !this.seen(b.x, b.y)) continue;
+      if (!b.hidden && !b.armed) {
+        ctx.fillStyle = 'rgba(255,200,40,.12)'; ctx.fillRect(X - ts + 1, Y - ts + 1, ts * 3 - 2, ts * 3 - 2);
+        ctx.strokeStyle = 'rgba(255,205,60,.85)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.strokeRect(X - ts + 1.5, Y - ts + 1.5, ts * 3 - 3, ts * 3 - 3); ctx.setLineDash([]);
+      }
+      if (b.hidden && !b.armed) {
+        ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.strokeRect(X + 3, Y + 3, ts - 6, ts - 6); ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,60,60,.25)'; ctx.fillRect(X + 3, Y + 3, ts - 6, ts - 6);
+        this.drawBombBody(ctx, cx, cy, ts * 0.22, 0.65);
+      } else this.drawBombBody(ctx, cx, cy, ts * 0.3, 1);
+    }
+    // extra lives
+    for (const k of this.packs) {
+      if (!this.seen(k.x, k.y)) continue;
+      const cx = this.X(k.x) + ts / 2, cy = this.Y(k.y) + ts / 2 + Math.sin(T * 3 + k.x) * 2;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(cx, this.Y(k.y) + ts * 0.8, ts * 0.22, ts * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowColor = '#5dff9a'; ctx.shadowBlur = 10; drawHeart(ctx, cx, cy - 2, ts * 0.32, '#5dff9a'); ctx.shadowBlur = 0;
+      ctx.fillStyle = '#0b1020'; ctx.font = `900 ${Math.round(ts * 0.2)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('+1', cx, cy - 2);
+    }
+    for (const py of this.pylons) {
+      const cx = this.X(py.x) + ts / 2, cy = this.Y(py.y) + ts / 2;
+      ctx.fillStyle = py.on ? 'rgba(125,255,176,.25)' : 'rgba(80,200,255,.18)';
+      ctx.beginPath(); ctx.arc(cx, cy, ts * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = py.on ? '#7dffb0' : '#5bd0ff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+  },
+
+  drawBombBody(ctx, cx, cy, r, alpha) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.9, r, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1d2027'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#ffc53d'; ctx.lineWidth = Math.max(2, r * 0.18); ctx.beginPath(); ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+    const on = Math.sin(this.time * 8) > 0;
+    ctx.fillStyle = on ? '#ff2a2a' : '#8a1515';
+    if (on) { ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 12; }
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  },
+
+  drawBlock(ctx, x, y) {
+    const t = this.tiles[y][x], ts = this.ts, X = this.X(x), Y = this.Y(y), d = this.deco[y][x];
+    if (t === T_WALL) {
+      const h = this.wallH, border = x === 0 || y === 0 || x === this.W - 1 || y === this.H - 1;
+      const below = y < this.H - 1 ? this.tiles[y + 1][x] : T_WALL;
+      if (below !== T_WALL) {
+        ctx.fillStyle = border ? '#26354a' : '#3c5d84'; ctx.fillRect(X, Y + ts - h, ts, h);
+        ctx.fillStyle = 'rgba(181,101,47,.55)'; ctx.fillRect(X + ts * d.a * 0.7, Y + ts - h + 2, ts * 0.12, h * 0.6);
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(X, Y + ts - 3, ts, 3);
+      }
+      ctx.fillStyle = border ? '#3a4a62' : '#6a95c2'; ctx.fillRect(X, Y - h, ts, ts);
+      if (!border) {
+        ctx.fillStyle = 'rgba(230,235,225,.45)';
+        ctx.beginPath(); ctx.ellipse(X + ts * (0.2 + d.b * 0.6), Y - h + ts * (0.25 + d.c * 0.5), ts * 0.16, ts * 0.1, d.d * 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(160,90,50,.5)'; ctx.fillRect(X + ts * d.c * 0.8, Y - h + ts * d.a * 0.8, 3, 3);
+        const above = y > 0 ? this.tiles[y - 1][x] : T_WALL;
+        if (above !== T_WALL) {
+          ctx.fillStyle = '#8b95a0';
+          ctx.beginPath(); ctx.moveTo(X, Y - h);
+          for (let i = 1; i <= 4; i++) ctx.lineTo(X + ts * i / 4, Y - h + ((i + Math.floor(d.a * 10)) % 2 ? 4 : 0));
+          ctx.lineTo(X + ts, Y - h + 6); ctx.lineTo(X, Y - h + 6); ctx.fill();
+          ctx.strokeStyle = '#3a2f2a'; ctx.lineWidth = 1.4;
+          for (let i = 0; i < 3; i++) { const rx = X + ts * (0.2 + i * 0.3); ctx.beginPath(); ctx.moveTo(rx, Y - h + 3); ctx.lineTo(rx + (d.b - 0.5) * 6, Y - h - 6 - d.c * 5); ctx.stroke(); }
+        }
+        ctx.strokeStyle = 'rgba(20,30,50,.5)'; ctx.lineWidth = 1; ctx.strokeRect(X + 0.5, Y - h + 0.5, ts - 1, ts - 1);
+      }
+    } else if (t === T_RUBBLE) {
+      const cx = X + ts / 2, cy = Y + ts / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy + ts * 0.2, ts * 0.46, ts * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      const chunks = [[-0.22, 0.02, 0.26, '#8f959c'], [0.18, -0.05, 0.22, '#9ba3ab'], [-0.02, -0.2, 0.2, '#7d848c'], [0.05, 0.14, 0.18, '#a7adb3']];
+      for (const [ux, uy, s, c] of chunks) {
+        const px = cx + ux * ts, py = cy + uy * ts - ts * 0.08, r = s * ts;
+        ctx.fillStyle = c; ctx.beginPath();
+        for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + d.a * 3 + ux; const rr = r * (0.7 + ((i * 7 + d.b * 10) % 3) / 6); ctx.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.8); }
+        ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,30,35,.6)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      if (d.c < 0.6) { ctx.fillStyle = 'rgba(90,140,200,.8)'; ctx.fillRect(cx - ts * 0.3, cy - ts * 0.05, ts * 0.22, ts * 0.12); }
+      ctx.strokeStyle = '#3b2e27'; ctx.lineWidth = 1.3; ctx.beginPath();
+      ctx.moveTo(cx - ts * 0.3, cy - ts * 0.3); ctx.lineTo(cx + ts * 0.1, cy - ts * 0.38); ctx.moveTo(cx + ts * 0.25, cy - ts * 0.25); ctx.lineTo(cx + ts * 0.35, cy - ts * 0.45); ctx.stroke();
+    } else if (t === T_COVER) {
+      const h = Math.round(ts * 0.28), pad = ts * 0.08;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(X + pad, Y + ts - pad - 2, ts - pad * 2, 5);
+      ctx.fillStyle = '#25313d'; ctx.fillRect(X + pad, Y + ts - pad - h, ts - pad * 2, h);
+      ctx.fillStyle = '#3d4f61'; roundRect(ctx, X + pad, Y + pad - h, ts - pad * 2, ts - pad * 2, 4); ctx.fill();
+      ctx.fillStyle = '#2ee6c9'; ctx.fillRect(X + pad, Y + ts - pad - h, ts - pad * 2, 3);
+      const cx = X + ts / 2, cy = Y + ts / 2 - h;
+      ctx.fillStyle = 'rgba(46,230,201,.95)'; ctx.beginPath();
+      ctx.moveTo(cx, cy - ts * 0.18); ctx.lineTo(cx + ts * 0.15, cy - ts * 0.1); ctx.lineTo(cx + ts * 0.12, cy + ts * 0.08);
+      ctx.lineTo(cx, cy + ts * 0.17); ctx.lineTo(cx - ts * 0.12, cy + ts * 0.08); ctx.lineTo(cx - ts * 0.15, cy - ts * 0.1); ctx.closePath(); ctx.fill();
+    } else if (t === T_BARRIER) {
+      const pad = ts * 0.1, cx = X + ts / 2, cy = Y + ts / 2 - ts * 0.15;
+      ctx.fillStyle = hexA(this.equipColor, 0.25); ctx.strokeStyle = this.equipColor; ctx.lineWidth = 2;
+      ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; ctx.lineTo(cx + Math.cos(a) * (ts / 2 - pad), cy + Math.sin(a) * (ts / 2 - pad)); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  },
+
+  drawRowEntities(ctx, y) {
+    const ts = this.ts, T = this.time;
+    for (const py of this.pylons) if (py.y === y) {
+      const cx = this.X(py.x) + ts / 2, cy = this.Y(py.y) + ts / 2;
+      const col = py.on ? '#7dffb0' : '#5bd0ff';
+      ctx.fillStyle = '#26303c'; ctx.fillRect(cx - ts * 0.14, cy - ts * 0.15, ts * 0.28, ts * 0.3);
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = py.on ? 16 : 6;
+      ctx.beginPath(); ctx.moveTo(cx, cy - ts * 0.6 - Math.sin(T * 2 + py.x) * 2); ctx.lineTo(cx + ts * 0.12, cy - ts * 0.25); ctx.lineTo(cx, cy - ts * 0.08); ctx.lineTo(cx - ts * 0.12, cy - ts * 0.25); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+      if (py.on && this.boss) { ctx.strokeStyle = 'rgba(125,255,176,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy - ts * 0.4); ctx.lineTo(this.X(this.boss.cx) + ts / 2, this.Y(this.boss.cy) + ts / 2 - ts * 0.6); ctx.stroke(); }
+    }
+    for (const s of this.survivors) if (s.y === y && !s.rescued) this.drawSurvivor(ctx, s);
+    for (const m of this.monsters) if (Math.round(m.ry) === y && this.monsterVisible(m)) this.drawMonster(ctx, m);
+    if (Math.round(this.p.ry) === y && !(this.state === 'dead' && this.time % 0.2 < 0.1)) this.drawPlayer(ctx);
+  },
+
+  drawSurvivor(ctx, s) {
+    const ts = this.ts, T = this.time, cx = this.X(s.x) + ts / 2, cy = this.Y(s.y) + ts / 2;
+    const pr = (T * 0.8 + s.ph) % 1;
+    ctx.strokeStyle = `rgba(125,252,255,${0.7 * (1 - pr)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, ts * (0.3 + pr * 0.45), 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy + ts * 0.28, ts * 0.22, ts * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d9c6a5'; roundRect(ctx, cx - ts * 0.13, cy - ts * 0.12, ts * 0.26, ts * 0.38, 5); ctx.fill();
+    ctx.fillStyle = '#6a86a8'; roundRect(ctx, cx - ts * 0.14, cy - ts * 0.05, ts * 0.28, ts * 0.2, 4); ctx.fill();
+    ctx.fillStyle = '#f1d2b0'; ctx.beginPath(); ctx.arc(cx, cy - ts * 0.2, ts * 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3b2a22'; ctx.beginPath(); ctx.arc(cx, cy - ts * 0.24, ts * 0.11, Math.PI, 0); ctx.fill();
+    const wv = Math.sin(T * 6 + s.ph) * 0.5;
+    ctx.strokeStyle = '#f1d2b0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + ts * 0.12, cy - ts * 0.04); ctx.lineTo(cx + ts * 0.12 + Math.sin(wv) * ts * 0.2, cy - ts * 0.04 - Math.cos(wv) * ts * 0.25); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = s.caged ? '#ff5050' : '#2bdfff'; roundRect(ctx, cx - ts * 0.22, cy - ts * 0.64, ts * 0.44, ts * 0.22, 4); ctx.fill();
+    ctx.fillStyle = '#0b1020'; ctx.font = `bold ${Math.round(ts * 0.16)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(s.caged ? 'LOCK' : 'SOS', cx, cy - ts * 0.53);
+    if (s.caged) {
+      ctx.strokeStyle = '#ff8080'; ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) { const bx = cx - ts * 0.35 + i * ts * 0.175; ctx.beginPath(); ctx.moveTo(bx, cy - ts * 0.4); ctx.lineTo(bx, cy + ts * 0.35); ctx.stroke(); }
+      ctx.strokeRect(cx - ts * 0.38, cy - ts * 0.42, ts * 0.76, ts * 0.8);
+    }
+  },
+
+  drawMonster(ctx, m) {
+    const ts = this.ts, T = this.time, cx = this.X(m.rx) + ts / 2, cy = this.Y(m.ry) + ts / 2;
+    const th = this.threatFor(m);
+    const dimmed = !this.seen(m.x, m.y) && m.reveal > 0 && !th;
+    ctx.globalAlpha = dimmed ? 0.55 : 1;
+    const lunge = m.atk > 0 ? Math.sin((0.4 - m.atk) / 0.4 * Math.PI) * ts * 0.3 : 0;
+    const dirx = sign(this.p.x - m.x), diry = sign(this.p.y - m.y);
+    const bx = cx + dirx * lunge, by = cy + diry * lunge;
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(cx, cy + ts * 0.27, ts * (m.t === 'brute' ? 0.44 : 0.36), ts * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+    if (m.t === 'skitter') {
+      ctx.strokeStyle = '#2a0b38'; ctx.lineWidth = Math.max(2.5, ts * 0.07);
+      for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
+        const ph = Math.sin(T * 10 + i * 2 + m.ph) * 0.15;
+        ctx.beginPath(); ctx.moveTo(bx + sd * ts * 0.1, by - ts * 0.05 + i * ts * 0.08);
+        ctx.lineTo(bx + sd * ts * 0.36, by - ts * 0.14 + i * ts * 0.13 + ph * ts); ctx.lineTo(bx + sd * ts * 0.42, by + ts * 0.08 + i * ts * 0.09); ctx.stroke();
+      }
+      const g = ctx.createRadialGradient(bx - ts * 0.05, by - ts * 0.12, 2, bx, by - ts * 0.05, ts * 0.28);
+      g.addColorStop(0, '#e48cff'); g.addColorStop(1, '#6a1f9e');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by - ts * 0.05, ts * 0.26, ts * 0.23, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1a0624'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = th ? '#ff3b3b' : '#ffe27a'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(bx - ts * 0.08, by - ts * 0.1, ts * 0.05, 0, Math.PI * 2); ctx.arc(bx + ts * 0.08, by - ts * 0.1, ts * 0.05, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    } else {
+      const g = ctx.createRadialGradient(bx - ts * 0.1, by - ts * 0.25, 3, bx, by - ts * 0.1, ts * 0.45);
+      g.addColorStop(0, '#e89a5c'); g.addColorStop(1, '#5a2c1a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by - ts * 0.12, ts * 0.42, ts * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1c0c06'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#3a3f4a';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(bx + sd * ts * 0.33, by - ts * 0.15, ts * 0.15, ts * 0.22, sd * 0.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#7b8594'; ctx.fillRect(bx - ts * 0.2, by - ts * 0.41, ts * 0.4, ts * 0.09);
+      ctx.fillStyle = th ? '#ff3b3b' : '#ffb03b'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;
+      ctx.fillRect(bx - ts * 0.14, by - ts * 0.26, ts * 0.09, ts * 0.06); ctx.fillRect(bx + ts * 0.05, by - ts * 0.26, ts * 0.09, ts * 0.06); ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    if (th) this.drawCounter(ctx, cx, cy - ts * 0.8, th.left, th.total, '#ff3b3b');
+  },
+
+  // round badge with remaining steps
+  drawCounter(ctx, x, y, left, total, color) {
+    const r = Math.max(12, this.ts * 0.28);
+    ctx.fillStyle = '#16080a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, left / total)); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(r * 1.15)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(left, x, y + 1);
+  },
+
+  drawPlayer(ctx) {
+    const ts = this.ts, p = this.p, T = this.time;
+    const cx = this.X(p.rx) + ts / 2, cy = this.Y(p.ry) + ts / 2 - (p.hop || 0) * ts * 0.6;
+    const gy = this.Y(p.ry) + ts / 2;
+    if (this.flashlight) {
+      const ang = Math.atan2(p.face[1], p.face[0]);
+      const R = TUNING.flashlightRange * ts;
+      const g = ctx.createRadialGradient(cx, gy, ts * 0.2, cx, gy, R);
+      g.addColorStop(0, 'rgba(255,240,190,.32)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, gy); ctx.arc(cx, gy, R, ang - 0.62, ang + 0.62); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(cx, gy + ts * 0.27, ts * 0.25 * (1 - Math.min(0.6, (p.hop || 0) * 0.3)), ts * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+    if (this.cloak > 0) ctx.globalAlpha = 0.5 + 0.15 * Math.sin(T * 6);
+    if (this.equip.id === 'spring') {
+      ctx.strokeStyle = this.equipColor; ctx.lineWidth = 2;
+      for (const sd of [-1, 1]) { ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.lineTo(cx + sd * ts * 0.09 + (i % 2 ? 3 : -3), cy + ts * 0.14 + i * 3); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#3a4250'; roundRect(ctx, cx - ts * 0.17, cy - ts * 0.1, ts * 0.34, ts * 0.32, 5); ctx.fill();
+    ctx.fillStyle = p.hurtT > 0 && Math.floor(T * 20) % 2 ? '#ffffff' : '#ff8a2b'; roundRect(ctx, cx - ts * 0.18, cy - ts * 0.06, ts * 0.36, ts * 0.32, 7); ctx.fill();
+    ctx.strokeStyle = '#3b1a04'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff2e0'; ctx.fillRect(cx - ts * 0.18, cy + ts * 0.05, ts * 0.36, ts * 0.05);
+    ctx.fillStyle = '#f4f6fa'; ctx.beginPath(); ctx.arc(cx, cy - ts * 0.17, ts * 0.18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2a2f3a'; ctx.lineWidth = 1.5; ctx.stroke();
+    const fx = p.face[0], fy = p.face[1];
+    ctx.fillStyle = '#29e0d0'; ctx.shadowColor = '#29e0d0'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.ellipse(cx + fx * ts * 0.07, cy - ts * 0.17 + fy * ts * 0.05, ts * (fx ? 0.07 : 0.12), ts * (fy ? 0.06 : 0.08), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    const ax = cx + fx * ts * 0.44, ay = gy + fy * ts * 0.44, s = ts * 0.12;
+    ctx.beginPath(); ctx.moveTo(ax + fx * s, ay + fy * s); ctx.lineTo(ax - fy * s - fx * s * 0.3, ay + fx * s - fy * s * 0.3); ctx.lineTo(ax + fy * s - fx * s * 0.3, ay - fx * s - fy * s * 0.3); ctx.fill();
+    if (this.hidden && this.state === 'play') {
+      ctx.strokeStyle = `rgba(46,230,201,${0.6 + 0.3 * Math.sin(T * 4)})`; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy - ts * 0.02, ts * 0.44, 0, Math.PI * 2); ctx.stroke();
+    }
+  },
+
+  drawEscapeBadge(ctx) {
+    if (this.state !== 'play') return;
+    const left = this.minEscapeLeft(); if (left == null) return;
+    const ts = this.ts, cx = this.X(this.p.rx) + ts / 2, top = this.Y(this.p.ry) - ts * 0.55;
+    const label = `ESCAPE ${left}`;
+    ctx.font = `900 ${Math.round(Math.max(13, ts * 0.32))}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(label).width + 16, h = Math.max(22, ts * 0.46);
+    ctx.fillStyle = `rgba(200,20,20,${0.85 + 0.15 * Math.sin(this.time * 10)})`; roundRect(ctx, cx - w / 2, top - h / 2, w, h, h / 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillText(label, cx, top + 1);
+  },
+
+  drawBoss(ctx) {
+    const B = this.boss, ts = this.ts, T = this.time;
+    const cx = this.X(B.cx) + ts / 2, cy = this.Y(B.cy) + ts / 2 - ts * 0.35;
+    const R = ts * 1.45, shake = B.hitT > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const charging = this.threats.some(t => t.kind === 'boss');
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(cx, cy + ts * 1.3, R * 1.05, R * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = B.down ? '#3a3d44' : '#2c2f38'; ctx.lineWidth = ts * 0.18; ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx, cy + ts * 0.2); ctx.lineTo(cx + Math.cos(a) * R * 1.05, cy + ts * 0.3 + Math.sin(a) * R * 0.75); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = B.down ? '#4a4f58' : '#5b3a6e';
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; ctx.lineTo(cx + shake + Math.cos(a) * R * 0.85, cy + Math.sin(a) * R * 0.7); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = B.down ? '#666' : '#ff8a2b'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = B.down ? '#3a3d44' : '#3b2450';
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; ctx.lineTo(cx + shake + Math.cos(a) * R * 0.5, cy + Math.sin(a) * R * 0.42); } ctx.closePath(); ctx.fill();
+    // raised fists while charging
+    if (!B.down) for (const sd of [-1, 1]) {
+      const lift = charging ? 0.55 + 0.08 * Math.sin(T * 10) : 0.1;
+      drawFist(ctx, cx + sd * R * 0.95, cy - ts * lift, ts * 0.42, charging ? '#c0392b' : '#6d4a80');
+    }
+    const pulse = charging ? 0.6 + 0.4 * Math.sin(T * 20) : 0.5 + 0.2 * Math.sin(T * 3);
+    if (!B.down) {
+      const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, ts * 0.5);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.3, charging ? '#ff2a2a' : '#ff5ad6'); g.addColorStop(1, 'rgba(255,40,80,0)');
+      ctx.globalAlpha = pulse; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx + shake, cy, ts * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    } else if (Math.random() < 0.2) {
+      this.particles.push({ x: B.cx + 0.5 + (Math.random() - 0.5) * 2, y: B.cy + (Math.random() - 0.5), vx: 0, vy: -1, life: 0.6, t: 0, c: '#9ff6ff', s: 2 });
+    }
+    ctx.font = `800 ${Math.round(ts * 0.26)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = B.down ? 'OFFLINE' : charging ? 'FIST INCOMING' : `FIST IN ${B.counter}`;
+    const w = ctx.measureText(label).width + 14;
+    ctx.fillStyle = B.down ? 'rgba(40,50,60,.85)' : charging ? 'rgba(180,20,20,.9)' : 'rgba(20,16,30,.85)';
+    roundRect(ctx, cx - w / 2, cy - R * 0.95 - ts * 0.18, w, ts * 0.34, 6); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(label, cx, cy - R * 0.95);
+  },
+
+  drawDarkness(ctx) {
+    // 1 pixel per tile, upscaled with smoothing for soft edges. Rebuilt only when line-of-sight changed
+    // (visStamp), instead of every frame.
+    if (!this._dk) {
+      this._dk = document.createElement('canvas'); this._dk.width = this.W; this._dk.height = this.H;
+      this._dkCtx = this._dk.getContext('2d'); this._dkImg = this._dkCtx.createImageData(this.W, this.H); this._dkStamp = -1;
+    }
+    if (this._dkStamp !== this.visStamp) {
+      const data = this._dkImg.data;
+      for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+        const i = (y * this.W + x) * 4;
+        data[i] = 4; data[i + 1] = 6; data[i + 2] = 14;
+        data[i + 3] = this.dark[y][x] ? Math.round((1 - this.lit[y][x]) * 0.93 * 255) : 0;
+      }
+      this._dkCtx.putImageData(this._dkImg, 0, 0);
+      this._dkStamp = this.visStamp;
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this._dk, this.ox, this.oy - this.wallH * 0.5, this.W * this.ts, this.H * this.ts);
+  },
+
+  // armed bombs and boss strike zones — always drawn above darkness so they're readable
+  drawThreats(ctx) {
+    const ts = this.ts, T = this.time;
+    for (const t of this.threats) {
+      if (t.kind === 'bomb') {
+        const b = t.ref;
+        ctx.fillStyle = `rgba(255,30,30,${0.22 + 0.15 * Math.abs(Math.sin(T * 6))})`;
+        for (const key of t.zone) { const [x, y] = key.split(',').map(Number); ctx.fillRect(this.X(x) + 1, this.Y(y) + 1, ts - 2, ts - 2); }
+        ctx.strokeStyle = '#ff3030'; ctx.lineWidth = 3;
+        const r = t.zone.size > 1 ? 1 : 0; ctx.strokeRect(this.X(b.x - r) + 1.5, this.Y(b.y - r) + 1.5, ts * (2 * r + 1) - 3, ts * (2 * r + 1) - 3);
+        this.drawBombBody(ctx, this.X(b.x) + ts / 2, this.Y(b.y) + ts / 2, ts * 0.3, 1);
+        this.drawCounter(ctx, this.X(b.x) + ts / 2, this.Y(b.y) - ts * 0.25, t.left, t.total, '#ffb03b');
+      } else if (t.kind === 'boss') {
+        ctx.fillStyle = `rgba(255,20,20,${0.3 + 0.18 * Math.abs(Math.sin(T * 5))})`;
+        for (const key of t.zone) {
+          const [x, y] = key.split(',').map(Number);
+          ctx.fillRect(this.X(x) + 1, this.Y(y) + 1, ts - 2, ts - 2);
+          ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(this.X(x) + 4, this.Y(y) + ts - 4); ctx.lineTo(this.X(x) + ts - 4, this.Y(y) + 4); ctx.stroke();
+        }
+        const B = this.boss;
+        this.drawCounter(ctx, this.X(B.cx) + ts / 2, this.Y(B.cy) + ts * 1.15, t.left, t.total, '#ff3030');
+      }
+    }
+  },
+
+  drawEffects(ctx) {
+    const ts = this.ts;
+    for (const e of this.effects) {
+      const k = e.t / e.dur, cx = this.X(e.x) + ts / 2, cy = this.Y(e.y) + ts / 2;
+      if (e.type === 'boom') {
+        const R = ts * (e.big ? 3 : 1.6) * (0.3 + k * 0.9);
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+        g.addColorStop(0, `rgba(255,255,220,${1 - k})`); g.addColorStop(0.4, `rgba(255,140,40,${0.8 * (1 - k)})`); g.addColorStop(1, 'rgba(255,60,20,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'ring') {
+        ctx.strokeStyle = hexA(e.color || '#7dfcff', 1 - k); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, ts * (0.2 + k * 0.8), 0, Math.PI * 2); ctx.stroke();
+      } else if (e.type === 'beam') {
+        const g = ctx.createLinearGradient(0, cy - ts * 3, 0, cy + ts * 0.4);
+        g.addColorStop(0, 'rgba(125,252,255,0)'); g.addColorStop(1, `rgba(125,252,255,${0.8 * (1 - k)})`);
+        ctx.fillStyle = g; ctx.fillRect(cx - ts * 0.3 * (1 - k * 0.5), cy - ts * 3, ts * 0.6 * (1 - k * 0.5), ts * 3.4);
+      } else if (e.type === 'scan') {
+        ctx.strokeStyle = hexA(this.equipColor, 0.9 * (1 - k)); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, ts * (e.r + 0.5) * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = hexA(this.equipColor, 0.08 * (1 - k)); ctx.fill();
+      } else if (e.type === 'fist') {
+        const drop = Math.min(1, k * 3); // fist slams down in the first third, then fades
+        ctx.globalAlpha = 1 - Math.max(0, (k - 0.4) / 0.6);
+        ctx.fillStyle = 'rgba(255,200,120,.5)'; ctx.fillRect(this.X(e.x), this.Y(e.y), ts, ts);
+        drawFist(ctx, cx, cy - (1 - drop) * ts * 2, ts * 0.55, '#8e2b20');
+        ctx.globalAlpha = 1;
+      } else if (e.type === 'claw') {
+        ctx.strokeStyle = `rgba(255,80,80,${1 - k})`; ctx.lineWidth = 3;
+        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx - ts * 0.3 + i * 6, cy - ts * 0.3); ctx.lineTo(cx + ts * 0.3 + i * 6, cy + ts * 0.3); ctx.stroke(); }
+      } else if (e.type === 'zap') {
+        ctx.strokeStyle = `rgba(160,250,255,${1 - k})`; ctx.lineWidth = 2;
+        ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.lineTo(cx + (Math.random() - 0.5) * ts, cy + (Math.random() - 0.5) * ts); ctx.stroke();
+      } else if (e.type === 'throw') {
+        const x = this.X(e.fx + (e.x - e.fx) * k) + ts / 2, y = this.Y(e.fy + (e.y - e.fy) * k) + ts / 2 - Math.sin(k * Math.PI) * ts;
+        ctx.fillStyle = this.equipColor; ctx.beginPath(); ctx.arc(x, y, ts * 0.15, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (const q of this.particles) {
+      ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.c;
+      ctx.fillRect(this.ox + q.x * this.ts - q.s / 2, this.oy + q.y * this.ts - q.s / 2, q.s, q.s);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of this.floaters) {
+      const k = f.t / 1.1;
+      ctx.globalAlpha = 1 - k * k; ctx.font = `900 ${Math.round(Math.max(14, ts * 0.34))}px system-ui`;
+      ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 3;
+      const x = this.X(f.x) + ts / 2, y = this.Y(f.y) - ts * 0.3 - k * ts * 0.7;
+      ctx.strokeText(f.text, x, y); ctx.fillStyle = f.color; ctx.fillText(f.text, x, y);
+    }
+    ctx.globalAlpha = 1;
+  },
+
+  drawAim(ctx) {
+    const ts = this.ts, a = this.aim, T = this.time, col = this.equipColor;
+    for (const t of a.targets) {
+      ctx.fillStyle = hexA(col, 0.25 + 0.1 * Math.sin(T * 5)); ctx.fillRect(this.X(t.x) + 2, this.Y(t.y) + 2, ts - 4, ts - 4);
+      ctx.strokeStyle = hexA(col, 0.9); ctx.lineWidth = 2; ctx.strokeRect(this.X(t.x) + 2.5, this.Y(t.y) + 2.5, ts - 5, ts - 5);
+    }
+    if (a.cursor) {
+      const X = this.X(a.cursor.x), Y = this.Y(a.cursor.y), k = ts * 0.3;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(X, Y + k); ctx.lineTo(X, Y); ctx.lineTo(X + k, Y); ctx.moveTo(X + ts - k, Y); ctx.lineTo(X + ts, Y); ctx.lineTo(X + ts, Y + k);
+      ctx.moveTo(X, Y + ts - k); ctx.lineTo(X, Y + ts); ctx.lineTo(X + k, Y + ts); ctx.moveTo(X + ts - k, Y + ts); ctx.lineTo(X + ts, Y + ts); ctx.lineTo(X + ts, Y + ts - k);
+      ctx.stroke();
+      // trajectory line from the player
+      ctx.strokeStyle = hexA(col, 0.8); ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(this.X(this.p.x) + ts / 2, this.Y(this.p.y) + ts / 2); ctx.lineTo(X + ts / 2, Y + ts / 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+  },
+});
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function drawHeart(ctx, cx, cy, s, color) {
+  ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(cx, cy + s * 0.45);
+  ctx.bezierCurveTo(cx - s * 0.9, cy - s * 0.1, cx - s * 0.45, cy - s * 0.75, cx, cy - s * 0.3);
+  ctx.bezierCurveTo(cx + s * 0.45, cy - s * 0.75, cx + s * 0.9, cy - s * 0.1, cx, cy + s * 0.45);
+  ctx.fill();
+}
+function drawFist(ctx, cx, cy, s, color) {
+  ctx.fillStyle = color; ctx.strokeStyle = '#1a0605'; ctx.lineWidth = 2;
+  roundRect(ctx, cx - s * 0.5, cy - s * 0.4, s, s * 0.8, s * 0.22); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(cx - s * 0.25 + i * s * 0.25, cy - s * 0.4); ctx.lineTo(cx - s * 0.25 + i * s * 0.25, cy); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; roundRect(ctx, cx - s * 0.42, cy - s * 0.34, s * 0.84, s * 0.2, s * 0.08); ctx.fill();
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`;
+}
+
+</script>
+<script>
+/* ---- js/app.js ---- */
+// ============================================================
+// JUMPOVER — meta game: saves, tower, loadout, missions, armory, HUD, input
+// ============================================================
+'use strict';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+// ---------------- save ----------------
+const SAVE_KEY = 'jumpover_save_v1';
+const Save = {
+  data: null,
+  defaults() {
+    const skins = {}; EQUIP_ORDER.forEach(id => skins[id] = { owned: ['base'], eq: 'base' });
+    return { highest: 1, cleared: {}, points: 0, lifetime: 0, skins, daily: null, lastEquip: 'spring', muted: false, seenHelp: false };
+  },
+  load() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { d = null; }
+    this.data = Object.assign(this.defaults(), d || {});
+    EQUIP_ORDER.forEach(id => { if (!this.data.skins[id]) this.data.skins[id] = { owned: ['base'], eq: 'base' }; });
+  },
+  save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress lives for this session */ } },
+};
+
+function isUnlocked(id) { const u = EQUIPMENT[id].unlockAt; return u === 0 || !!Save.data.cleared[u]; }
+
+// ---------------- daily missions ----------------
+function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
+function ensureDaily() {
+  const key = todayKey();
+  const valid = Save.data.daily && Save.data.daily.date === key && Save.data.daily.missions.every(m => MISSION_POOL.some(p => p.id === m.id));
+  if (valid) return;
+  let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
+  const rnd = mulberry32(h);
+  const pool = MISSION_POOL.slice(); const picked = [];
+  while (picked.length < 3) picked.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0].id);
+  Save.data.daily = { date: key, missions: picked.map(id => ({ id, progress: 0, claimed: false })) };
+  Save.save();
+}
+function missionEvent(ev, amount = 1) {
+  ensureDaily();
+  let changed = false;
+  for (const m of Save.data.daily.missions) {
+    const def = MISSION_POOL.find(p => p.id === m.id);
+    if (def.ev === ev && m.progress < def.target) { m.progress = Math.min(def.target, m.progress + amount); changed = true; }
+  }
+  if (changed) Save.save();
+}
+function missionsReady() { ensureDaily(); return Save.data.daily.missions.some(m => !m.claimed && m.progress >= MISSION_POOL.find(p => p.id === m.id).target); }
+
+// ---------------- icons ----------------
+function equipIcon(id, color, size = 30) {
+  const c = color;
+  const svg = {
+    spring: `<path d="M8 22 L22 22" stroke="${c}" stroke-width="3" stroke-linecap="round"/><path d="M10 18 l10 -3 l-10 -3 l10 -3 l-10 -3" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 2 l0 3" stroke="${c}" stroke-width="2"/>`,
+    disc: `<ellipse cx="15" cy="15" rx="11" ry="11" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="52 18"/><circle cx="15" cy="15" r="4" fill="${c}"/><path d="M15 2 v4 M15 24 v4" stroke="${c}" stroke-width="2"/>`,
+    scan: `<circle cx="15" cy="15" r="3" fill="${c}"/><circle cx="15" cy="15" r="7.5" fill="none" stroke="${c}" stroke-width="2"/><circle cx="15" cy="15" r="12" fill="none" stroke="${c}" stroke-width="2" opacity=".6"/><path d="M15 15 L25 7" stroke="${c}" stroke-width="2.5"/>`,
+    shield: `<path d="M15 3 L25 7 L23 18 L15 27 L7 18 L5 7 Z" fill="${c}" opacity=".35" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`,
+    cloak: `<path d="M15 4 C8 4 6 12 6 26 L10 22 L15 26 L20 22 L24 26 C24 12 22 4 15 4 Z" fill="${c}" opacity=".45" stroke="${c}" stroke-width="2"/><circle cx="12" cy="13" r="1.8" fill="#fff"/><circle cx="18" cy="13" r="1.8" fill="#fff"/>`,
+  }[EQUIPMENT[id].icon];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 30 30">${svg}</svg>`;
+}
+function skinColor(id, skin) { return skin && skin !== 'base' ? SKINS[skin].color : EQUIPMENT[id].color; }
+
+// ---------------- full screen + landscape ----------------
+function goFullscreen() {
+  if (!matchMedia('(pointer: coarse)').matches) return; // phones/tablets only
+  const el = document.documentElement;
+  try {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+    }
+  } catch (e) { /* iPhone Safari has no fullscreen API: "Add to Home Screen" gives full screen there */ }
+}
+
+// ---------------- screens ----------------
+let current = 'home';
+function show(id) {
+  if (game && id !== 'play') stopGame();
+  $$('.screen').forEach(s => s.classList.add('hidden'));
+  $('#' + id).classList.remove('hidden'); current = id;
+  $$('.pts').forEach(e => e.textContent = Save.data.points);
+  if (id === 'home') renderHome();
+  if (id === 'tower') renderTower();
+  if (id === 'missions') renderMissions();
+  if (id === 'armory') renderArmory();
+  if (id === 'help') renderHelp();
+  if (id === 'play') resizeCanvas();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (b) { SFX.click(); if (b.dataset.go === 'tower') goFullscreen(); show(b.dataset.go); }
+});
+
+function renderHome() {
+  $('#home-points').textContent = Save.data.points;
+  $('#mission-dot').classList.toggle('hidden', !missionsReady());
+  $('#mute').textContent = Save.data.muted ? '🔇' : '🔊';
+}
+$('#mute').addEventListener('click', () => { Save.data.muted = !Save.data.muted; SFX.muted = Save.data.muted; Save.save(); renderHome(); });
+
+function levelName(n) { return getLevelDef(n).name; }
+
+function renderTower() {
+  const hi = Save.data.highest;
+  const nextMilestone = Math.ceil(hi / TUNING.equipUnlockEvery) * TUNING.equipUnlockEvery;
+  const nextEq = EQUIP_ORDER.find(id => EQUIPMENT[id].unlockAt >= hi && EQUIPMENT[id].unlockAt > 0 && !isUnlocked(id));
+  $('#tower-note').innerHTML = nextEq
+    ? `Boss every ${TUNING.bossEvery} floors. Clear floor <b>${EQUIPMENT[nextEq].unlockAt}</b> to unlock <b>${EQUIPMENT[nextEq].name}</b>.`
+    : `Boss every ${TUNING.bossEvery} floors. New equipment every ${TUNING.equipUnlockEvery} floors — next milestone: floor ${nextMilestone}.`;
+  const top = Math.max(hi + 3, 8);
+  const list = $('#tower-list'); list.innerHTML = '';
+  let curEl = null;
+  for (let n = top; n >= 1; n--) {
+    const boss = isBossLevel(n), cleared = !!Save.data.cleared[n], locked = n > hi, cur = n === hi && !cleared;
+    const reward = equipUnlockedAtLevel(n);
+    const el = document.createElement('button');
+    el.className = `floor${boss ? ' boss' : ''}${cleared ? ' cleared' : ''}${locked ? ' locked' : ''}${cur ? ' current' : ''}`;
+    const name = locked && n > hi + 1 ? '???' : levelName(n);
+    const pts = cleared ? `Replay +${TUNING.pointsReplay} pt` : `First clear +${TUNING.pointsFirstClear} pts`;
+    el.innerHTML = `<div class="num">${boss ? '☠' : n}</div><div class="info"><b>${boss ? 'BOSS · ' : ''}Floor ${n} — ${name}</b><small>${locked ? 'Locked' : pts}</small>` +
+      (reward ? `<div class="reward-tag">★ Unlocks ${EQUIPMENT[reward].name}</div>` : boss && n % TUNING.equipUnlockEvery ? '<div class="reward-tag" style="color:var(--muted)">No equipment reward</div>' : '') +
+      `</div><div class="state">${cleared ? '✓ CLEAR' : locked ? '🔒' : 'PLAY'}</div>`;
+    if (!locked) el.addEventListener('click', () => { SFX.click(); openLoadout(n); });
+    list.appendChild(el);
+    if (cur) curEl = el;
+  }
+  if (curEl) setTimeout(() => curEl.scrollIntoView({ block: 'center' }), 0);
+}
+
+// ---------------- loadout ----------------
+function openLoadout(n, preselect) {
+  const def = getLevelDef(n);
+  const rec = def.rec && isUnlocked(def.rec) ? def.rec : null;
+  let sel = preselect || rec || Save.data.lastEquip; if (!isUnlocked(sel)) sel = 'spring';
+  const draw = () => {
+    const opts = EQUIP_ORDER.map(id => {
+      const un = isUnlocked(id), e = EQUIPMENT[id], col = skinColor(id, Save.data.skins[id].eq);
+      return `<button class="equip-opt${id === sel ? ' sel' : ''}${un ? '' : ' locked'}" data-eq="${id}" ${un ? '' : 'disabled'}>
+        ${id === rec ? '<span class="rec-tag">★ RECOMMENDED</span>' : ''}
+        <span class="eico">${equipIcon(id, un ? col : '#666', 32)}</span>
+        <span><b>${e.name}</b> <span style="color:var(--muted);font-size:12px">×${e.charges}</span><small>${un ? e.desc : `Unlocks after clearing floor ${e.unlockAt}.`}</small></span></button>`;
+    }).join('');
+    modal(`<div class="kicker${def.boss ? ' boss' : ''}">${def.boss ? '☠ BOSS FLOOR' : 'FLOOR'} ${n} · ${TUNING.lives} LIVES</div><h3>${def.name}</h3><p>${def.brief}</p>
+      ${rec ? `<div class="rec-line">★ Recommended gear: ${EQUIPMENT[rec].name} — it makes this floor much easier. Other gear works, but may cost a life.</div>` : ''}
+      <div class="equip-grid">${opts}</div>
+      <div class="card-foot row"><button class="btn" id="lo-cancel">Back</button><button class="btn primary" id="lo-go">Deploy with ${EQUIPMENT[sel].name}</button></div>`);
+    $$('.equip-opt[data-eq]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.eq; SFX.click(); draw(); }));
+    $('#lo-cancel').onclick = closeModal;
+    $('#lo-go').onclick = () => { Save.data.lastEquip = sel; Save.save(); closeModal(); goFullscreen(); startLevel(n, sel); };
+  };
+  draw();
+}
+
+// ---------------- modal ----------------
+function modal(html, narrow) { $('#modal-card').innerHTML = html; $('#modal-card').classList.toggle('narrow', !!narrow); $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+
+// ---------------- missions ----------------
+function renderMissions() {
+  ensureDaily();
+  const now = new Date(), mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const hrs = Math.floor((mid - now) / 3.6e6), mins = Math.floor(((mid - now) % 3.6e6) / 6e4);
+  $('#mission-reset').innerHTML = `New missions in ${hrs}h ${mins}m. Points buy cosmetic skins in the Armory. Level rewards: first clear <b>+${TUNING.pointsFirstClear}</b>, replay <b>+${TUNING.pointsReplay}</b>.`;
+  const list = $('#mission-list'); list.innerHTML = '';
+  for (const m of Save.data.daily.missions) {
+    const def = MISSION_POOL.find(p => p.id === m.id), done = m.progress >= def.target;
+    const el = document.createElement('div'); el.className = 'mission' + (m.claimed ? ' claimed' : '');
+    el.innerHTML = `<div class="m-body"><b>${def.text}</b><div class="progress"><i style="width:${m.progress / def.target * 100}%"></i></div><small>${m.progress}/${def.target} · reward ${def.reward} pts</small></div>`;
+    const btn = document.createElement('button'); btn.className = 'btn small ' + (done && !m.claimed ? 'teal' : '');
+    btn.textContent = m.claimed ? 'Claimed' : done ? 'Claim' : '…'; btn.disabled = m.claimed || !done;
+    btn.onclick = () => { m.claimed = true; Save.data.points += def.reward; Save.data.lifetime += def.reward; Save.save(); SFX.pick(); renderMissions(); $$('.pts').forEach(e => e.textContent = Save.data.points); };
+    el.appendChild(btn); list.appendChild(el);
+  }
+}
+
+// ---------------- armory ----------------
+function renderArmory() {
+  const list = $('#armory-list'); list.innerHTML = '';
+  for (const id of EQUIP_ORDER) {
+    const e = EQUIPMENT[id], un = isUnlocked(id), s = Save.data.skins[id];
+    const el = document.createElement('div'); el.className = 'arm';
+    el.innerHTML = `<div class="arm-head"><span class="eico">${equipIcon(id, un ? skinColor(id, s.eq) : '#555', 36)}</span><div><b>${e.name}</b><br><small style="color:var(--muted)">${un ? 'Equipped skin: ' + SKINS[s.eq].name : 'Locked — clear floor ' + e.unlockAt}</small></div></div>`;
+    const grid = document.createElement('div'); grid.className = 'skins';
+    for (const sk of ['base', 'gold', 'legend']) {
+      const owned = s.owned.includes(sk), col = skinColor(id, sk);
+      const b = document.createElement('button'); b.className = 'skin' + (s.eq === sk ? ' on' : '');
+      b.innerHTML = `<span class="sw" style="background:radial-gradient(circle at 35% 35%, #fff8, ${col} 55%, #0006);box-shadow:0 0 12px ${col}88"></span>${SKINS[sk].name}<small>${owned ? (s.eq === sk ? 'Equipped' : 'Owned') : SKINS[sk].cost + ' pts'}</small>`;
+      b.disabled = !un;
+      b.onclick = () => {
+        if (owned) { s.eq = sk; Save.save(); SFX.click(); renderArmory(); return; }
+        const cost = SKINS[sk].cost;
+        if (Save.data.points < cost) { modal(`<h3>Not enough points</h3><p>${SKINS[sk].name} for ${e.name} costs ${cost} points. You have ${Save.data.points}. Clear new floors (+${TUNING.pointsFirstClear}), replay floors (+${TUNING.pointsReplay}) and finish daily missions.</p><div class="card-foot"><button class="btn" onclick="closeModal()">OK</button></div>`, true); return; }
+        modal(`<h3>Unlock ${SKINS[sk].name}?</h3><p>Spend <b>${cost}</b> points to unlock the ${SKINS[sk].name} skin for <b>${e.name}</b> only. It's cosmetic — no gameplay advantage.</p><div class="card-foot row"><button class="btn" id="sk-no">Cancel</button><button class="btn primary" id="sk-yes">Unlock</button></div>`, true);
+        $('#sk-no').onclick = closeModal;
+        $('#sk-yes').onclick = () => { Save.data.points -= cost; s.owned.push(sk); s.eq = sk; Save.save(); SFX.win(); closeModal(); renderArmory(); $$('.pts').forEach(x => x.textContent = Save.data.points); };
+      };
+      grid.appendChild(b);
+    }
+    el.appendChild(grid); list.appendChild(el);
+  }
+}
+
+// ---------------- help ----------------
+function renderHelp() {
+  $('#help-body').innerHTML = `
+  <section><h4>The goal</h4>
+  <p>You're a rescue specialist in a collapsing future city. Reach every survivor on a floor to clear it. There is <b>no timer</b>: nothing moves until you move, so stop and plan whenever you like.</p></section>
+  <section><h4>Lives</h4>
+  <ul><li>You start every floor with <b>3 lives ♥♥♥</b>.</li>
+  <li>A monster attack, a bomb blast or exposed cables cost <b>1 life</b>. Lose all 3 and the floor restarts.</li>
+  <li><b>The boss's fist kills instantly</b>, however many lives you have.</li>
+  <li>Green <b>+1 hearts</b> on the map give a life back (max 3).</li></ul></section>
+  <section><h4>Escaping danger — count your steps</h4>
+  <ul><li>When a monster spots you or a bomb arms, a red <b>ESCAPE number</b> appears. That's how many moves you have to get out of the red zone.</li>
+  <li>It is worked out from the real map: it's the length of the <b>shortest way out</b> — so every step counts. Wasting one gets you hit.</li>
+  <li><b>Visible bombs</b> arm when you walk into their yellow square. Get out and they reset. <b>Hidden bombs</b> give one spare step, and always have a way out.</li>
+  <li>Standing <b>beside cover</b> (teal corners) counts as safe, and Skitters can't see you there.</li>
+  <li>WAIT counts as a step too.</li></ul></section>
+  <section><h4>Controls</h4>
+  <ul><li><b>Arrows</b> (or tap a tile next to you): move one tile.</li>
+  <li><b>WAIT</b> (centre, or tap yourself): let one turn pass.</li>
+  <li><b>Big round button</b>: your equipment. Then tap a highlighted tile.</li>
+  <li><b>LIGHT</b>: flashlight for dark rooms. <b>ZOOM</b>: closer view.</li>
+  <li>Tap any other tile to find out what it is.</li>
+  <li>Keyboard: arrows/WASD, Z wait, Space equipment, F light, X zoom, Esc pause.</li></ul></section>
+  <section><h4>Equipment — pick one per floor</h4>
+  <ul><li><b>Spring Shoes</b>: long straight jumps (2–4 tiles) over bombs, zones and rubble. Not through walls.</li>
+  <li><b>Teleport Disc</b>: short warp (up to 2 tiles, any direction) — even through walls.</li>
+  <li><b>Danger Scanner</b>: shows hidden bombs and monsters nearby.</li>
+  <li>Each floor shows a <b>★ recommended</b> item. It helps, but it's never required.</li></ul></section>
+  <section><h4>Legend</h4>
+  <div class="legend">
+    <i style="background:#6a95c2"></i><span>Wall — blocks movement, light and jumps</span>
+    <i style="background:#8f959c"></i><span>Rubble — blocks walking, NOT cover; can be jumped</span>
+    <i style="background:#3d4f61;border-bottom:3px solid #2ee6c9"></i><span>Cover — stand beside it to be safe</span>
+    <i style="background:#2b3546;outline:2px dashed #ffd34d;outline-offset:-5px"></i><span>Exposed cables — cost a life</span>
+    <i style="background:radial-gradient(#ff2a2a 22%,#1d2027 26%, #1d2027 45%, rgba(255,200,40,.25) 47%)"></i><span>Visible bomb + its yellow trigger square</span>
+    <i style="background:rgba(255,50,50,.25);outline:2px dashed #ff4d4d;outline-offset:-4px"></i><span>Revealed hidden bomb</span>
+    <i style="background:#2bdfff"></i><span>Survivor (SOS)</span>
+  </div></section>
+  <section><h4>Progression</h4>
+  <p>Boss every ${TUNING.bossEvery} floors. New equipment at floor 21, 42… First clear +${TUNING.pointsFirstClear} pts, replay +${TUNING.pointsReplay}. Points buy Gold (${TUNING.goldSkinCost}) and Legendary Red (${TUNING.legendSkinCost}) skins. Leaving a floor restarts it.</p></section>`;
+}
+
+// ---------------- play ----------------
+let game = null, levelN = 1, levelEquip = 'spring', cv, ctx, dpr = 1, last = 0;
+let toastTimer = 0;
+
+function startLevel(n, equipId) {
+  levelN = n; levelEquip = equipId;
+  const def = getLevelDef(n);
+  const skin = Save.data.skins[equipId].eq;
+  const g = new Game(def, equipId, skin, {
+    toast: showToast,
+    event: (name, amt) => missionEvent(name, amt),
+    onWin: s => { if (game === g) onWin(s); },
+    onLose: r => { if (game === g) onLose(r); },
+  });
+  game = g; hudCache = ''; lastLives = null; dropTouches(); keepAwake();
+  show('play');
+  $('#hud-level').textContent = (def.boss ? '☠ BOSS ' : 'FLOOR ') + n;
+  $('#hud-name').textContent = def.name;
+  const col = skinColor(equipId, skin);
+  $('#btn-equip').style.setProperty('--eq', col);
+  $('#equip-ico').innerHTML = equipIcon(equipId, col, 36);
+  $('#equip-label').textContent = EQUIPMENT[equipId].short;
+  showToast(def.boss ? `Step on every pylon, then free the survivors. The fist kills in one hit — watch the step counter.`
+    : `Rescue all ${g.totalSurvivors} survivors. You have ${TUNING.lives} lives. Nothing moves until you do.`);
+  if (!Save.data.seenHelp) { Save.data.seenHelp = true; Save.save(); setTimeout(() => showToast('Tip: tap any tile to inspect it. Nothing moves until you move.'), 6000); }
+}
+function stopGame() { game = null; closeModal(); releaseAwake(); }
+
+function showToast(msg, kind) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', Math.max(3500, msg.length * 60));
+}
+
+function onWin(stats) {
+  const n = levelN, first = !Save.data.cleared[n];
+  const pts = first ? TUNING.pointsFirstClear : TUNING.pointsReplay;
+  Save.data.points += pts; Save.data.lifetime += pts;
+  Save.data.cleared[n] = (Save.data.cleared[n] || 0) + 1;
+  Save.data.highest = Math.max(Save.data.highest, n + 1);
+  missionEvent('clear'); if (isBossLevel(n)) missionEvent('boss'); if (!first) missionEvent('replay'); if (stats.livesLost === 0) missionEvent('flawless');
+  Save.save();
+  const unlock = first ? equipUnlockedAtLevel(n) : null;
+  modal(`<div class="kicker">FLOOR ${n} CLEARED</div><h3>All survivors rescued!</h3>
+    <div class="points-earned">+${pts} <span style="font-size:16px">pts</span> ${first ? '<span class="badge">FIRST CLEAR ×3</span>' : '<span class="badge" style="background:var(--panel2);color:var(--muted)">REPLAY</span>'}</div>
+    ${unlock ? `<div class="unlock">${equipIcon(unlock, EQUIPMENT[unlock].color, 36)}<div><b>New equipment unlocked!</b><br>${EQUIPMENT[unlock].name} — ${EQUIPMENT[unlock].desc}</div></div>` : ''}
+    <div class="stat-grid"><div class="stat"><small>RESCUED</small><b>${stats.rescued}</b></div><div class="stat"><small>LIVES LOST</small><b>${stats.livesLost}</b></div>
+    <div class="stat"><small>GEAR USES</small><b>${stats.equipUses}</b></div><div class="stat"><small>MOVES</small><b>${game ? game.turn : '-'}</b></div></div>
+    <div class="card-foot row"><button class="btn" id="r-tower">Tower</button><button class="btn" id="r-replay">Replay</button><button class="btn primary" id="r-next">Next Floor ›</button></div>`);
+  $('#r-next').onclick = () => { closeModal(); openLoadout(n + 1); };
+  $('#r-replay').onclick = () => { closeModal(); openLoadout(n, levelEquip); };
+  $('#r-tower').onclick = () => { closeModal(); show('tower'); };
+}
+
+function onLose(reason) {
+  modal(`<div class="kicker" style="color:var(--danger)">MISSION FAILED</div><h3>${reason}</h3><p>The floor restarts from the beginning. Study the layout and try a different route or equipment.</p>
+    <div class="card-foot col"><button class="btn primary" id="l-retry">Retry with ${EQUIPMENT[levelEquip].name}</button><div class="row"><button class="btn" id="l-change">Change Gear</button><button class="btn" id="l-tower">Tower</button></div></div>`, true);
+  $('#l-retry').onclick = () => { closeModal(); startLevel(levelN, levelEquip); };
+  $('#l-change').onclick = () => { closeModal(); openLoadout(levelN, levelEquip); };
+  $('#l-tower').onclick = () => { closeModal(); show('tower'); };
+}
+
+function pauseMenu() {
+  if (!game || game.state !== 'play' || game.paused) return;
+  game.paused = true;
+  modal(`<h3>Paused</h3><p>Leaving now restarts this floor from the beginning next time.</p>
+    <div class="card-foot col"><button class="btn primary" id="p-resume">Resume</button><div class="row"><button class="btn" id="p-restart">Restart Floor</button><button class="btn ghost" id="p-quit">Quit to Tower</button></div></div>`, true);
+  $('#p-resume').onclick = () => { closeModal(); if (game) game.paused = false; };
+  $('#p-restart').onclick = () => { closeModal(); startLevel(levelN, levelEquip); };
+  $('#p-quit').onclick = () => { closeModal(); show('tower'); };
+}
+
+// ---------------- HUD ----------------
+let hudCache = '', lastLives = null;
+function updateHUD() {
+  const g = game; if (!g) return;
+  const p = g.p;
+  const chips = [];
+  const esc = g.minEscapeLeft();
+  if (esc != null && g.state === 'play') chips.push(`<span class="chip danger">⚠ ESCAPE: ${esc} step${esc > 1 ? 's' : ''}</span>`);
+  const bossT = g.threats.find(t => t.kind === 'boss');
+  if (g.boss && !g.boss.down) chips.push(`<span class="chip danger">☠ ${bossT ? 'FIST LANDS IN ' + bossT.left : 'fist in ' + g.boss.counter + (g.boss.counter === 1 ? ' move' : ' moves')}</span><span class="chip info">PYLONS ${g.pylons.filter(x => x.on).length}/${g.pylons.length}</span>`);
+  if (g.hidden) chips.push('<span class="chip hide">🛡 BESIDE COVER</span>');
+  if (g.cloak > 0) chips.push(`<span class="chip info">CLOAK ${g.cloak}</span>`);
+  if (g.flashlight && g.isDark(p.x, p.y)) chips.push('<span class="chip info">🔦 seen from +1 tile</span>');
+  if (g.aim) chips.push('<span class="chip info">Tap a highlighted tile · tap elsewhere to cancel</span>');
+  const key = [p.lives, g.equip.charges, g.survivorsLeft(), chips.join(''), g.flashlight, g.zoom, !!g.aim].join('|');
+  if (key === hudCache) return; hudCache = key;
+  const livesEl = $('#hud-lives');
+  let h = ''; for (let i = 0; i < TUNING.maxLives; i++) h += `<span class="${i < p.lives ? 'on' : 'off'}">♥</span>`;
+  livesEl.innerHTML = h;
+  if (lastLives !== null && p.lives < lastLives) { livesEl.classList.remove('hit'); void livesEl.offsetWidth; livesEl.classList.add('hit'); buzz(p.lives ? 60 : [80, 60, 160]); }
+  lastLives = p.lives;
+  $('#hud-surv').textContent = `${g.totalSurvivors - g.survivorsLeft()}/${g.totalSurvivors}`;
+  $('#equip-count').textContent = g.equip.charges;
+  $('#btn-equip').classList.toggle('empty', g.equip.charges <= 0);
+  $('#btn-equip').classList.toggle('aiming', !!g.aim);
+  $('#btn-light').classList.toggle('on', g.flashlight);
+  $('#btn-zoom').classList.toggle('on', g.zoom);
+  $('#hud-chips').innerHTML = chips.join('');
+}
+
+// ---------------- URL flags (for testing; players never need them) ----------------
+// e.g. index.html#level=7&equip=disc  starts that floor directly · #fps=1 shows frame rate · #noscale=1 fixes resolution
+const HASH = (() => {
+  const o = {};
+  try { for (const kv of location.hash.replace(/^#/, '').split('&')) { if (!kv) continue; const [k, v] = kv.split('='); o[k] = v === undefined ? '1' : decodeURIComponent(v); } } catch (e) { /* ignore */ }
+  return o;
+})();
+
+// ---------------- device helpers ----------------
+const IS_TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+let wakeLock = null;
+function keepAwake() { // a turn-based game can sit still for minutes while the player thinks: don't let the screen sleep
+  try { if (navigator.wakeLock && !document.hidden && (!wakeLock || wakeLock.released)) navigator.wakeLock.request('screen').then(w => { wakeLock = w; }, () => {}); } catch (e) { /* unsupported */ }
+}
+function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
+function buzz(ms) { if (IS_TOUCH && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* ignore */ } } }
+if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) RENDER_OPTS.shake = 0.25;
+
+// ---------------- canvas, resolution & loop ----------------
+// Resolution adapts like Cinderwatch's: if frames stay slow, render at a lower pixel density; raise it again when fast.
+const perf = { acc: 0, frames: 0, slow: 0, fast: 0, cap: 2.5 };
+function resizeCanvas() {
+  cv = $('#cv'); ctx = cv.getContext('2d');
+  const r = $('#stage').getBoundingClientRect();
+  dpr = Math.min(perf.cap, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+}
+function onViewportChange() { if (current === 'play') resizeCanvas(); }
+window.addEventListener('resize', onViewportChange);
+window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 120)); // iOS reports the new size late
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange); // address bar show/hide
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => setTimeout(onViewportChange, 60));
+
+function trackPerformance(raw) {
+  if (document.hidden || raw > 0.25) { perf.acc = 0; perf.frames = 0; return; } // ignore stalls (tab switch etc.)
+  perf.acc += raw; perf.frames++;
+  if (perf.acc < 2) return;
+  const ms = perf.acc / perf.frames * 1000;
+  if (HASH.fps) { const el = $('#fps'); el.classList.remove('hidden'); el.textContent = `${(1000 / ms).toFixed(0)} fps · ${cv ? cv.width + '×' + cv.height : ''} · dpr ${dpr.toFixed(2)}`; }
+  if (!HASH.noscale) {
+    if (ms > 28) { perf.slow++; perf.fast = 0; } else if (ms < 18) { perf.fast++; perf.slow = 0; } else { perf.slow = 0; perf.fast = 0; }
+    if (perf.slow >= 2 && perf.cap > 1) { perf.cap = Math.max(1, perf.cap - 0.5); perf.slow = 0; onViewportChange(); }
+    else if (perf.fast >= 5 && perf.cap < 2.5) { perf.cap = Math.min(2.5, perf.cap + 0.5); perf.fast = 0; onViewportChange(); }
+  }
+  perf.acc = 0; perf.frames = 0;
+}
+
+function frame(ts) {
+  requestAnimationFrame(frame); // schedule first so one bad frame can never stop the loop
+  const raw = (ts - last) / 1000; last = ts;
+  const dt = Math.min(0.05, raw || 0);
+  if (game && current === 'play') {
+    try {
+      game.update(dt);
+      const r = $('#stage').getBoundingClientRect();
+      if (Math.round(r.width * dpr) !== cv.width || Math.round(r.height * dpr) !== cv.height) resizeCanvas();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      game.render(ctx, r.width, r.height);
+    } catch (err) { if (!frame.warned) { frame.warned = true; console.error(err); } }
+    updateHUD();
+    trackPerformance(raw);
+  }
+}
+
+// ---------------- input ----------------
+function bindPress(el, fn) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+}
+$$('.dpad .d[data-dir]').forEach(b => bindPress(b, () => { const [dx, dy] = b.dataset.dir.split(',').map(Number); if (game) game.tryMove(dx, dy); }));
+bindPress($('#btn-wait'), () => game && game.waitTurn());
+bindPress($('#btn-equip'), () => game && game.pressEquip());
+bindPress($('#btn-light'), () => game && game.toggleFlashlight());
+bindPress($('#btn-zoom'), () => game && game.toggleZoom());
+$('#btn-pause').addEventListener('click', pauseMenu);
+
+// Map touches. In the normal (whole-map) view a tap acts the moment the finger lands, exactly as before.
+// While zoomed in, one finger can also drag to look around, so there a tap acts when the finger lifts
+// without having moved. Two fingers pinch-zoom in either view.
+const touches = new Map(); let gesture = null;
+function tapAt(clientX, clientY) {
+  const r = cv.getBoundingClientRect();
+  const [x, y] = game.screenToTile(clientX - r.left, clientY - r.top);
+  game.tapTile(x, y);
+}
+function dropTouches() { touches.clear(); gesture = null; }
+$('#cv').addEventListener('pointerdown', e => {
+  if (!game) return; e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  if (touches.size === 2) {
+    const [a, b] = [...touches.values()];
+    gesture = { mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: game.zoomTarget };
+  } else if (touches.size === 1) {
+    if (!game.zoom) { gesture = { mode: 'done' }; tapAt(e.clientX, e.clientY); }
+    else gesture = { mode: 'tap' };
+  }
+});
+$('#cv').addEventListener('pointermove', e => {
+  const t = touches.get(e.pointerId); if (!t || !game || !gesture) return;
+  const dx = e.clientX - t.x, dy = e.clientY - t.y; t.x = e.clientX; t.y = e.clientY;
+  if (gesture.mode === 'pinch' && touches.size >= 2) {
+    const [a, b] = [...touches.values()];
+    game.setZoom(gesture.z0 * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / gesture.d0);
+  } else if (gesture.mode === 'tap' && Math.hypot(t.x - t.x0, t.y - t.y0) > 10) gesture.mode = 'pan';
+  if (gesture.mode === 'pan') game.panBy(dx, dy);
+});
+function endTouch(e) {
+  const t = touches.get(e.pointerId); if (!t) return;
+  touches.delete(e.pointerId);
+  if (touches.size === 0) {
+    if (gesture && gesture.mode === 'tap' && e.type === 'pointerup' && game) tapAt(t.x0, t.y0);
+    gesture = null;
+  } else if (gesture && gesture.mode === 'pinch') gesture = { mode: 'done' }; // lifting one finger of a pinch is not a tap
+}
+$('#cv').addEventListener('pointerup', endTouch);
+$('#cv').addEventListener('pointercancel', endTouch);
+window.addEventListener('blur', dropTouches);
+// Stop the browser's own page zoom / double-tap zoom / long-press menu from fighting the game (iOS Safari ignores
+// user-scalable=no for pinch, so the gesture events are cancelled too).
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+$('#play').addEventListener('contextmenu', e => e.preventDefault());
+$('#play').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+document.addEventListener('keydown', e => {
+  if (current !== 'play' || !game) return;
+  if (!$('#modal').classList.contains('hidden')) { if (e.key === 'Escape' && game.paused) { closeModal(); game.paused = false; } return; }
+  const k = e.key.toLowerCase();
+  const dirs = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+  if (dirs[k]) { e.preventDefault(); if (!e.repeat) game.tryMove(...dirs[k]); }
+  else if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); game.pressEquip(); }
+  else if (k === 'z' || k === '.') game.waitTurn();
+  else if (k === 'f') game.toggleFlashlight();
+  else if (k === 'x') game.toggleZoom();
+  else if (k === 'escape') { if (game.aim) game.aim = null; else pauseMenu(); }
+});
+document.addEventListener('visibilitychange', () => {
+  dropTouches();
+  if (document.hidden) { SFX.suspend(); if (game && game.state === 'play') pauseMenu(); }
+  else { SFX.resume(); last = performance.now(); if (game) keepAwake(); }
+});
+
+// ---------------- boot ----------------
+// Start-up is guarded: if anything fails (very old browser, blocked storage...), show a message instead of a blank page.
+function boot() {
+  Save.load(); SFX.muted = Save.data.muted; ensureDaily();
+  show('home');
+  if (HASH.level) startLevel(Math.max(1, parseInt(HASH.level, 10) || 1), EQUIPMENT[HASH.equip] ? HASH.equip : 'spring');
+  // test/debug handle (like Cinderwatch's window.__cw): lets automated tests drive the game
+  window.__jo = { get game() { return game; }, startLevel, getLevelDef, Save, perf };
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+try { boot(); }
+catch (e) {
+  console.error(e);
+  $('#bootfail-msg').textContent = 'Try updating your browser, or open the game in Chrome or Safari. (' + (e && e.message || e) + ')';
+  $('#bootfail').classList.remove('hidden');
+}
+
+</script>
+</body>
+</html>
